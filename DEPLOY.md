@@ -128,10 +128,23 @@ Depois do deploy, anote a URL: `https://flightlog-api.onrender.com` → vai em `
 
 ---
 
-## 6. (Opcional) Preload de aeroportos
-Os aeroportos entram sozinhos conforme você registra voos, mas dá pra pré-carregar
-os principais do Brasil chamando uma vez (autenticado como admin, ou via curl):
-`POST https://SUA-API.onrender.com/airports/seed`
+## 6. Sincronização do catálogo de aeródromos
+
+Baixe o ZIP **Completo** da emenda vigente na [página AIXM do AISWEB](https://aisweb.decea.mil.br/?i=publicacoes&p=aixm).
+Com o backend já inicializado, rode na pasta `backend`:
+
+```powershell
+python sync_airports.py "C:\caminho\emenda.zip"
+python sync_airports.py "C:\caminho\emenda.zip" --apply
+```
+
+O primeiro comando valida e conta os registros. O segundo atualiza o banco
+configurado em `DATABASE_URL` (SQLite local por padrão) em uma transação.
+Para produção, configure explicitamente a conexão Postgres antes de executar
+com `--apply`. Repita com o ZIP vigente a cada emenda. Aeródromos ausentes no
+novo pacote ficam no banco para preservar as referências dos voos históricos.
+A busca atende os registros importados diretamente do banco e mantém o
+GeoAISWEB como fallback para buscas sem resultados locais.
 
 ---
 
@@ -169,5 +182,5 @@ apontando pro Postgres com seu ID de usuário.
 - [ ] Vercel no ar, env preenchidas, URL anotada
 - [ ] CORS_ORIGINS (Render) + Site/Redirect URL (Supabase) com a URL da Vercel
 - [ ] Cadastro feito + SQL de admin rodado + login como admin OK
-- [ ] (Opcional) `/airports/seed` chamado
+- [ ] Catálogo AIXM importado e busca por SBDN conferida
 - [ ] (Depois) migrar os 82 voos existentes

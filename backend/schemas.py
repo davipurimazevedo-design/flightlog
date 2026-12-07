@@ -1,6 +1,9 @@
+import re
 from pydantic import BaseModel, Field, field_validator
 from datetime import datetime
 from typing import Optional
+
+AIRPORT_CODE = re.compile(r"[A-Z]{2}[A-Z0-9]{2}")
 
 
 class AircraftCreate(BaseModel):
@@ -56,8 +59,8 @@ class FlightCreate(BaseModel):
     @classmethod
     def upper_icao(cls, v: str) -> str:
         v = v.strip().upper()
-        if len(v) != 4 or not v.isalpha():
-            raise ValueError("código ICAO deve ter exatamente 4 letras (ex: SBBR)")
+        if not AIRPORT_CODE.fullmatch(v):
+            raise ValueError("Código deve ter duas letras seguidas de duas letras ou números (ex: SBBR, SJ7B)")
         return v
 
 

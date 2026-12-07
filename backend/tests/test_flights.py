@@ -68,9 +68,9 @@ def test_criar_voo_aeronave_inexistente_retorna_404(client_with_seed):
 
 
 def test_criar_voo_icao_invalido_retorna_422(client_with_seed, sample_flight_payload):
-    """ICAO deve ter exatamente 4 letras — '1234', 'XX', 'SBBRX' são rejeitados."""
+    """Códigos inválidos são rejeitados antes da consulta ao banco."""
     client, _ = client_with_seed
-    for ruim in ("1234", "XX", "SBBRX", "SB1R"):
+    for ruim in ("1234", "XX", "SBBRX", "S1BR"):
         payload = {**sample_flight_payload, "origin_icao": ruim}
         assert client.post("/flights/", json=payload).status_code == 422, f"aceitou ICAO '{ruim}'"
 

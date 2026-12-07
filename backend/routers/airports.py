@@ -112,7 +112,7 @@ async def search_airports(q: str = Query(min_length=2, max_length=60), db: Sessi
         (Airport.icao.ilike(f"%{q_clean}%")) |
         (Airport.name.ilike(f"%{q_clean}%")) |
         (Airport.city.ilike(f"%{q_clean}%"))
-    ).limit(10).all()
+    ).order_by((Airport.icao == q_clean).desc(), Airport.icao).limit(10).all()
 
     if local:
         return local
