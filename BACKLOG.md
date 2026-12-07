@@ -36,6 +36,27 @@ O bot foi aposentado na v2.14.0, mas o caminho que ele alimentava continua de p�
   entre outra fonte de voo (importador, integração). Enquanto ficarem, o polling
   do `usePendingFlights` segue rodando e sempre voltando vazio.
 
+## Catálogo de aeródromos (AIXM)
+
+Pontas soltas notadas na revisão do importador (v2.15.0). Nenhuma é bug — o
+importador foi exercitado ponta a ponta e faz o que promete.
+
+- [ ] **`POST /airports/seed` ficou órfão.** O endpoint continua vivo em
+  `routers/airports.py:172`, mas o `DEPLOY.md` parou de documentá-lo quando a
+  seção 6 virou o procedimento AIXM. Decidir: remover ou voltar a citar.
+- [ ] **`sync_airports.py --apply` não diz em qual banco vai escrever.** Ele usa o
+  `DATABASE_URL` que estiver no ambiente ou no `backend/.env`. Quem tiver um `.env`
+  apontando para o Postgres de produção grava lá sem aviso nenhum. Um `print` da
+  URL (sem a senha) antes de abrir a transação resolveria.
+- [ ] **`AIRPORT_CODE` não tem âncoras** (`r"[A-Z]{2}[A-Z0-9]{2}"`). Hoje é seguro
+  porque os dois usos chamam `.fullmatch()`; um futuro `.match()` aceitaria
+  `"XSBBRX"`. Blindar com `\A...\Z` custa nada.
+- [ ] **`read_catalog` abre `"BL_.xml"` com nome fixo.** Se o DECEA renomear o
+  arquivo dentro do ZIP numa emenda futura, quebra com `KeyError` cru.
+- [ ] **`sync_airports.py` não tem teste.** É script operacional, mas `read_catalog`
+  é função pura de parsing — dá para testar com um ZIP sintético pequeno
+  (vigência, CRS, código com dígito, IATA inválido).
+
 ## Performance
 
 - [ ] **`GROUP BY` nas estatísticas** — `/flights/stats` e `/flights/detailed-stats` carregam
@@ -66,3 +87,4 @@ O bot foi aposentado na v2.14.0, mas o caminho que ele alimentava continua de p�
 - "Voltas ao mundo" no card e no vídeo (v2.13.0)
 - Higiene geral: código morto, 456 MB de `node_modules` órfão do Electron (v2.13.1)
 - Bot do Telegram aposentado: pasta, 36 testes e passos de CI removidos (v2.14.0)
+- Catálogo AIXM do AISWEB + ICAO alfanumérico + busca com exato no topo (v2.15.0)
