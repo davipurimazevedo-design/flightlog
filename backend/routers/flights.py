@@ -164,6 +164,7 @@ def get_stats(db: Session = Depends(get_db), owner: Profile | None = Depends(req
             prior_hours=round(float(prior_hours), 2),
             unique_airports=0,
             unique_aircraft=0,
+            unique_routes=0,
         )
 
     # Horas totais via SUM no banco + horas anteriores
@@ -179,6 +180,14 @@ def get_stats(db: Session = Depends(get_db), owner: Profile | None = Depends(req
     # Aeronaves únicas
     unique_aircraft = _scope(db.query(func.count(func.distinct(Flight.aircraft_id))), owner).scalar() or 0
 
+    # Rotas únicas, sem direção — ida e volta são a mesma rota. É assim que
+    # /flights/map-routes agrupa; contar por direção faria o Dashboard anunciar
+    # um número e o mapa desenhar outro.
+    pares = _scope(
+        db.query(func.distinct(Flight.origin_icao), Flight.destination_icao), owner
+    ).all()
+    unique_routes = len({tuple(sorted(par)) for par in pares})
+
     return Stats(
         total_flights=total_flights,
         total_block_hours=total_block_hours,
@@ -186,6 +195,7 @@ def get_stats(db: Session = Depends(get_db), owner: Profile | None = Depends(req
         prior_hours=round(float(prior_hours), 2),
         unique_airports=unique_airports,
         unique_aircraft=unique_aircraft,
+        unique_routes=unique_routes,
     )
 
 

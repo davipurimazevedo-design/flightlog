@@ -42,6 +42,47 @@ export function fmtDateBR(iso) {
   return `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`
 }
 
+/*
+ * Meses em português, escritos à mão de propósito.
+ *
+ * `toLocaleDateString('pt-BR')` dependeria do locale instalado — no servidor
+ * do Render o backend já caiu nisso e devolvia "Dec" em vez de "dez". Aqui é o
+ * navegador, então o risco é menor, mas o custo de uma tabela é zero.
+ */
+const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun',
+                      'jul', 'ago', 'set', 'out', 'nov', 'dez']
+const MESES_LONGOS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+                      'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
+
+/** ISO "2026-12-16..." → "16 dez" (sem ano — para listas já agrupadas por mês) */
+export function fmtDiaMes(iso) {
+  if (!iso) return ''
+  return `${iso.slice(8, 10)} ${MESES_CURTOS[Number(iso.slice(5, 7)) - 1]}`
+}
+
+/** ISO "2026-12-16..." → "Dezembro 2026" (cabeçalho de grupo do logbook) */
+export function fmtMesAno(iso) {
+  if (!iso) return ''
+  return `${MESES_LONGOS[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`
+}
+
+/** ISO "2026-12-16..." → "2026-12" (chave de agrupamento, ordenável como texto) */
+export function chaveMes(iso) {
+  return (iso || '').slice(0, 7)
+}
+
+/**
+ * Primeiro nome, para a saudação.
+ *
+ * Sem nome cadastrado devolve string vazia, e quem chama omite o nome em vez
+ * de saudar o trecho antes do @ do e-mail — "Boa tarde, davipurimazevedo" é
+ * pior do que "Boa tarde!".
+ */
+export function primeiroNome(perfil) {
+  const completo = (perfil?.full_name || '').trim()
+  return completo ? completo.split(/\s+/)[0] : ''
+}
+
 /** Saudação conforme a hora LOCAL do usuário (não Zulu — aqui faz sentido o fuso local) */
 export function greeting(d = new Date()) {
   const h = d.getHours()

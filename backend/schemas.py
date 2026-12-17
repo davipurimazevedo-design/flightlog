@@ -94,6 +94,11 @@ class Stats(BaseModel):
     prior_hours: float
     unique_airports: int
     unique_aircraft: int
+    # Pares origem-destino distintos, SEM direção: SBBR->SBCG e SBCG->SBBR são
+    # a mesma rota. É o número que o cartão do mapa mostra ("49 rotas"), e é a
+    # mesma contagem que /flights/map-routes agrupa — se contasse por direção,
+    # o Dashboard diria um número e o mapa desenharia outro.
+    unique_routes: int
 
 
 class ImportRequest(BaseModel):

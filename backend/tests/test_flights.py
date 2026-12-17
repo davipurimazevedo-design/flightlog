@@ -216,6 +216,31 @@ def test_stats_com_voo(client_with_seed, sample_flight_payload):
     assert data["total_block_hours"] > 0      # 45 min = 0.75h
     assert data["unique_airports"] == 2
     assert data["unique_aircraft"] == 1
+    assert data["unique_routes"] == 1
+
+
+def test_stats_rota_de_volta_nao_conta_como_rota_nova(client_with_seed, sample_flight_payload):
+    """Ida e volta são a MESMA rota.
+
+    É assim que /flights/map-routes agrupa. Se stats contasse por direção, o
+    Dashboard anunciaria "2 rotas" e o mapa desenharia uma linha só.
+    """
+    client, _ = client_with_seed
+    ida = dict(sample_flight_payload)
+    volta = dict(sample_flight_payload)
+    volta["origin_icao"], volta["destination_icao"] = ida["destination_icao"], ida["origin_icao"]
+
+    client.post("/flights/", json=ida)
+    client.post("/flights/", json=volta)
+
+    data = client.get("/flights/stats").json()
+    assert data["total_flights"] == 2
+    assert data["unique_routes"] == 1
+
+
+def test_stats_sem_voos_traz_rotas_zeradas(client_with_seed):
+    client, _ = client_with_seed
+    assert client.get("/flights/stats").json()["unique_routes"] == 0
 
 
 def test_count_retorna_total_e_minutos(client_with_seed, sample_flight_payload):
