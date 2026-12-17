@@ -1,3 +1,3 @@
 // Fonte única da versão exibida no app.
 // Ao lançar mudanças, atualize aqui (SemVer) e dê git push (deploy automático).
-export const APP_VERSION = '2.24.0'
+export const APP_VERSION = '2.25.0'

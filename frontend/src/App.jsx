@@ -1,7 +1,8 @@
 import { lazy, Suspense } from 'react'
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, Link } from 'react-router-dom'
 import Sidebar from './components/Sidebar'
 import OfflineBanner from './components/OfflineBanner'
+import Marca from './components/Marca'
 import Dashboard from './pages/Dashboard'
 import Logbook from './pages/Logbook'
 import Aircraft from './pages/Aircraft'
@@ -58,8 +59,21 @@ function AppShell() {
       {/* A faixa fica dentro do <main> e acima do conteudo: no celular a
           sidebar vira barra inferior, entao aqui ela e vista em qualquer
           largura, sem empurrar a navegacao. */}
-      <main className="flex-1 overflow-y-auto pb-16 md:pb-0">
+      <main className="flex-1 overflow-y-auto pb-20 md:pb-0">
         <OfflineBanner />
+        {/*
+          Cabeçalho da marca no celular. No desktop ela já está na sidebar;
+          abaixo de 768px a sidebar some e, até aqui, a marca sumia junto — o
+          app abria sem dizer que app era. O mockup aprovado a traz no topo das
+          três telas, e é um link para o início.
+        */}
+        <Link
+          to="/"
+          className="md:hidden flex px-4 pt-5 pb-1 w-fit"
+          aria-label="Ir para o início"
+        >
+          <Marca tamanho="pequeno" comIcone={false} />
+        </Link>
         <ErrorBoundary>
           <Suspense fallback={<PageLoader />}>
             <Routes>

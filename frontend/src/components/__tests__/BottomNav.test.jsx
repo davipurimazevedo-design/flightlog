@@ -21,9 +21,24 @@ describe('BottomNav', () => {
 
   it('mostra os atalhos principais', () => {
     renderNav()
-    for (const label of ['Início', 'Logbook', 'Novo', 'Stats', 'Mais']) {
+    for (const label of ['Início', 'Logbook', 'Mapa', 'Mais']) {
       expect(screen.getByText(label)).toBeInTheDocument()
     }
+  })
+
+  it('o "+" central leva ao novo voo e tem nome para leitor de tela', () => {
+    renderNav()
+    // Sem rótulo visível (é só o sinal de mais), então o nome tem de vir do
+    // aria-label — senão o leitor de tela anuncia apenas "link".
+    const novo = screen.getByRole('link', { name: 'Registrar novo voo' })
+    expect(novo).toHaveAttribute('href', '/new-flight')
+  })
+
+  it('Estatísticas saiu da barra e está no menu "Mais"', () => {
+    renderNav()
+    expect(screen.queryByText('Estatísticas')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByText('Mais'))
+    expect(screen.getByText('Estatísticas')).toBeInTheDocument()
   })
 
   it('abre o menu "Mais" com os links secundários', () => {
