@@ -155,11 +155,19 @@ def get_stats(db: Session = Depends(get_db), owner: Profile | None = Depends(req
     prior_hours = sum((owner.prior_hours_by_year or {}).values()) if owner else 0
 
     if total_flights == 0:
-        return Stats(total_flights=0, total_block_hours=round(prior_hours, 2), unique_airports=0, unique_aircraft=0)
+        return Stats(
+            total_flights=0,
+            total_block_hours=round(float(prior_hours), 2),
+            logged_block_hours=0.0,
+            prior_hours=round(float(prior_hours), 2),
+            unique_airports=0,
+            unique_aircraft=0,
+        )
 
     # Horas totais via SUM no banco + horas anteriores
     seconds = _scope(db.query(func.sum(_duration_seconds_expr(db))), owner).scalar() or 0
-    total_block_hours = round(_seconds_to_hours(seconds) + float(prior_hours), 2)
+    logged_block_hours = _seconds_to_hours(seconds)
+    total_block_hours = round(logged_block_hours + float(prior_hours), 2)
 
     # Aeroportos únicos (origens + destinos)
     origins = {r[0] for r in _scope(db.query(func.distinct(Flight.origin_icao)), owner).all()}
@@ -172,6 +180,8 @@ def get_stats(db: Session = Depends(get_db), owner: Profile | None = Depends(req
     return Stats(
         total_flights=total_flights,
         total_block_hours=total_block_hours,
+        logged_block_hours=round(logged_block_hours, 2),
+        prior_hours=round(float(prior_hours), 2),
         unique_airports=unique_airports,
         unique_aircraft=unique_aircraft,
     )

@@ -13,7 +13,9 @@ import jwt
 import pytest
 
 import config
-from models import Profile
+from datetime import datetime
+
+from models import Flight, Profile
 
 # >= 32 bytes: abaixo disso o PyJWT emite InsecureKeyLengthWarning a cada uso.
 SECRET = "test-jwt-secret-com-32-bytes-ou-mais"
@@ -150,6 +152,39 @@ def test_prior_hours_soma_no_total(auth_on, client, db):
     r = client.get("/flights/stats", headers=auth_headers("u-prior"))
     assert r.status_code == 200
     assert r.json()["total_block_hours"] == 12.5
+    # A composição vai separada para o Dashboard poder explicar a soma.
+    assert r.json()["prior_hours"] == 12.5
+    assert r.json()["logged_block_hours"] == 0.0
+
+
+def test_stats_total_e_a_soma_das_partes(auth_on, client, db, seed):
+    """total_block_hours = logged_block_hours + prior_hours, sempre.
+
+    É essa igualdade que o Dashboard mostra ao usuário ("330:55 no total —
+    202:15 registradas + 128:40 anteriores"). Se as partes deixarem de fechar
+    com o total, a explicação na tela vira mentira.
+    """
+    p = Profile(id="u-soma", email="s@x.z", role="pilot", status="active",
+                prior_hours_by_year={"2019": 100.0})
+    db.add(p); db.commit()
+
+    # Dois voos de 2h cada, do mesmo dono.
+    for dia in (1, 2):
+        db.add(Flight(
+            date=datetime(2024, 1, dia),
+            origin_icao="SBPA", destination_icao="SBPF",
+            aircraft_id=seed["aircraft"].id,
+            departure_time=datetime(2024, 1, dia, 10, 0),
+            arrival_time=datetime(2024, 1, dia, 12, 0),
+            owner_id="u-soma",
+        ))
+    db.commit()
+
+    d = client.get("/flights/stats", headers=auth_headers("u-soma")).json()
+    assert d["logged_block_hours"] == 4.0
+    assert d["prior_hours"] == 100.0
+    assert d["total_block_hours"] == 104.0
+    assert round(d["logged_block_hours"] + d["prior_hours"], 2) == d["total_block_hours"]
 
 
 def test_detailed_stats_prior_so_em_periodo_que_cobre_o_ano(auth_on, client, db):

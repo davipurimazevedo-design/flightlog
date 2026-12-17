@@ -35,7 +35,7 @@ function ChartCard({ title, children }) {
 }
 
 // ── Helper HH:MM (fonte única em lib/utils) ─────────────────────────────────
-import { hoursToHHMM as toHHMM } from '../lib/utils'
+import { hoursToHHMM as toHHMM, aircraftLabel } from '../lib/utils'
 
 // ── Cores das barras ────────────────────────────────────────────────────────
 const BAR_COLORS = ['#3b82f6', '#60a5fa', '#93c5fd', '#bfdbfe', '#6366f1', '#818cf8', '#a5b4fc', '#c7d2fe']
@@ -250,8 +250,7 @@ export default function Statistics() {
                         const d = payload[0].payload
                         return (
                           <div className="bg-[#0a1628] border border-white/10 rounded-lg px-3 py-2 text-sm shadow-xl">
-                            <p className="text-slate-400 mb-1">{d.registration}</p>
-                            <p className="text-xs text-slate-500 mb-1">{d.model}</p>
+                            <p className="text-slate-400 mb-1">{aircraftLabel(d)}</p>
                             <p className="text-white font-bold font-mono">{toHHMM(d.hours)}</p>
                           </div>
                         )

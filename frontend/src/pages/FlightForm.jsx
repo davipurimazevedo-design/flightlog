@@ -5,6 +5,7 @@ import { getAircraft, searchAirports, createFlight, updateFlight, getFlight } fr
 import { useDebounce } from '../hooks/useDebounce'
 import { useCachedQuery, invalidateCache } from '../hooks/useCachedQuery'
 import { useToast } from '../components/Toast'
+import { aircraftLabel } from '../lib/utils'
 
 const todayStr = () => new Date().toISOString().slice(0, 10)
 // Bug fix: usa hora UTC, não local (evita diferença de 3h para UTC-3)
@@ -316,7 +317,7 @@ export default function FlightForm() {
             >
               <option value="">{aircraftLoaded ? 'Selecione...' : 'Carregando aeronaves…'}</option>
               {aircraft.map(a => (
-                <option key={a.id} value={a.id}>{a.registration} — {a.model}</option>
+                <option key={a.id} value={a.id}>{aircraftLabel(a)}</option>
               ))}
             </select>
           </div>

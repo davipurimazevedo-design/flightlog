@@ -49,3 +49,35 @@ export function greeting(d = new Date()) {
   if (h < 18) return 'Boa tarde'
   return 'Boa noite'
 }
+
+/**
+ * Identificação padrão da aeronave: matrícula e modelo no mesmo formato em
+ * todas as telas.
+ *
+ * Antes cada tela escolhia por conta própria — o Logbook e o Dashboard
+ * mostravam só "2720", a tela de Aeronaves mostrava matrícula e modelo em
+ * linhas separadas, e o formulário usava "2720 — C-98A". Cruzar um voo com a
+ * aeronave dava trabalho à toa.
+ *
+ * O separador é "·" (ponto médio): não se confunde com o travessão usado entre
+ * aeroportos nem com o hífen de matrículas tipo PT-ABC.
+ *
+ * @param {{registration?: string, model?: string}|null|undefined} aeronave
+ * @param {{curto?: boolean}} [opcoes] `curto: true` devolve só a matrícula,
+ *        para espaços apertados (tabela no celular).
+ * @returns {string} Ex.: "2720 · C-98A", "PT-ABC · Cessna 172", "2720".
+ */
+export function aircraftLabel(aeronave, { curto = false } = {}) {
+  if (!aeronave) return '—'
+  const matricula = (aeronave.registration || '').trim()
+  const modelo = (aeronave.model || '').trim()
+
+  if (!matricula) return modelo || '—'
+  if (curto || !modelo) return matricula
+
+  // "Desconhecido" é o que o importador grava quando a planilha não trazia o
+  // modelo. Repetir isso em toda linha do logbook é ruído, não informação.
+  if (modelo.toLowerCase() === 'desconhecido') return matricula
+
+  return `${matricula} · ${modelo}`
+}

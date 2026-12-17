@@ -86,6 +86,11 @@ class FlightOut(BaseModel):
 
 class Stats(BaseModel):
     total_flights: int
+    # Total da carreira = horas registradas no app + horas de logbooks anteriores.
+    # Os dois componentes vão junto para o Dashboard poder explicar a soma: sem
+    # isso, o total divergia do Logbook (que só conta o registrado) sem aviso.
     total_block_hours: float
+    logged_block_hours: float
+    prior_hours: float
     unique_airports: int
     unique_aircraft: int

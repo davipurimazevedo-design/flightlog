@@ -9,7 +9,7 @@ import ConfirmModal from '../components/ConfirmModal'
 import { useCachedQuery, invalidateCache } from '../hooks/useCachedQuery'
 import { LogbookSkeleton } from '../components/Skeleton'
 
-import { minutesToHHMM as toHHMM, fmtDateBR, fmtTimeHHMM, flightDurationMinutes } from '../lib/utils'
+import { minutesToHHMM as toHHMM, fmtDateBR, fmtTimeHHMM, flightDurationMinutes, aircraftLabel } from '../lib/utils'
 
 const PAGE_SIZE = 20
 
@@ -400,7 +400,7 @@ export default function Logbook() {
             >
               <option value="">Todas</option>
               {aircraftList.map(ac => (
-                <option key={ac.id} value={ac.id}>{ac.registration} — {ac.model}</option>
+                <option key={ac.id} value={ac.id}>{aircraftLabel(ac)}</option>
               ))}
             </select>
           </div>
@@ -446,7 +446,7 @@ export default function Logbook() {
                 </div>
                 <div className="flex items-center justify-between mt-1.5 text-xs text-slate-400">
                   <span>
-                    {fmtDateBR(f.date)} · {f.aircraft.registration}
+                    {fmtDateBR(f.date)} · {aircraftLabel(f.aircraft)}
                   </span>
                   <span className="font-mono">
                     {fmtTimeHHMM(f.departure_time)}Z–{fmtTimeHHMM(f.arrival_time)}Z
@@ -502,7 +502,7 @@ export default function Logbook() {
                       <span className="text-slate-500 mx-1">→</span>
                       <span className="text-blue-300">{f.destination_icao}</span>
                     </td>
-                    <td className="px-5 py-3 text-slate-300">{f.aircraft.registration}</td>
+                    <td className="px-5 py-3 text-slate-300">{aircraftLabel(f.aircraft)}</td>
                     <td className="px-5 py-3 text-slate-400 font-mono text-xs">{depZ}Z</td>
                     <td className="px-5 py-3 text-slate-400 font-mono text-xs">{arrZ}Z</td>
                     <td className="px-5 py-3 text-white font-semibold font-mono">{toHHMM(diffMin)}</td>

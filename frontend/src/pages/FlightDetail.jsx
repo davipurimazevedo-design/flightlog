@@ -8,7 +8,7 @@ import {
 } from '@/components/ui/map'
 import { Pencil, Trash2, ArrowLeft, ArrowLeftRight, Clock, Plane, MapPin, FileText, Calendar } from 'lucide-react'
 
-import { minutesToHHMM as toHHMM, fmtDateBR, fmtTimeHHMM, flightDurationMinutes } from '../lib/utils'
+import { minutesToHHMM as toHHMM, fmtDateBR, fmtTimeHHMM, flightDurationMinutes, aircraftLabel } from '../lib/utils'
 
 function InfoCard({ icon: Icon, label, value, sub, color = 'blue' }) {
   const colors = {
@@ -211,8 +211,7 @@ export default function FlightDetail() {
         <InfoCard
           icon={Plane}
           label="Aeronave"
-          value={flight.aircraft.registration}
-          sub={flight.aircraft.model}
+          value={aircraftLabel(flight.aircraft)}
           color="amber"
         />
         <InfoCard

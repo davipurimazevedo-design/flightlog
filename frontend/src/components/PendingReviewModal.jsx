@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { MessageCircle, CheckCircle2, Pencil, X } from 'lucide-react'
-import { durationHHMM, fmtDateBR, fmtTimeHHMM } from '../lib/utils'
+import { durationHHMM, fmtDateBR, fmtTimeHHMM, aircraftLabel } from '../lib/utils'
 
 export default function PendingReviewModal({ flights, onConfirm, onDismiss, onDismissAll }) {
   const navigate = useNavigate()
@@ -47,7 +47,7 @@ export default function PendingReviewModal({ flights, onConfirm, onDismiss, onDi
                   </span>
                 </div>
                 <div className="text-xs text-slate-500 mt-0.5">
-                  {f.aircraft.registration} &bull;{' '}
+                  {aircraftLabel(f.aircraft)} &bull;{' '}
                   {fmtDateBR(f.date)} &bull;{' '}
                   {fmtTimeHHMM(f.departure_time)}Z – {fmtTimeHHMM(f.arrival_time)}Z
                 </div>

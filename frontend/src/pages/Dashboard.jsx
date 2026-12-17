@@ -1,11 +1,33 @@
 import { useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import { getStats, getFlights } from '../api'
 import StatCard from '../components/StatCard'
 import { Clock, Plane, MapPin } from 'lucide-react'
-import { hoursToHHMM, durationHHMM, fmtDateBR } from '../lib/utils'
+import { hoursToHHMM, durationHHMM, fmtDateBR, aircraftLabel } from '../lib/utils'
 import { useToast } from '../components/Toast'
 import { useCachedQuery } from '../hooks/useCachedQuery'
 import { DashboardSkeleton } from '../components/Skeleton'
+
+/**
+ * Explica de onde vem o total de horas.
+ *
+ * O Dashboard mostra a carreira inteira (voos registrados + horas de logbooks
+ * anteriores, cadastradas em Configurações); o Logbook mostra só o registrado.
+ * Os dois números divergiam sem nenhuma explicação na tela — 330:55 aqui e
+ * 202:15 lá — e não havia como saber que a diferença era o arrasto.
+ *
+ * Só aparece quando há horas anteriores: sem elas os totais batem e a frase
+ * seria ruído.
+ */
+function ComposicaoDasHoras({ stats }) {
+  if (!stats.prior_hours) return null
+  return (
+    <>
+      {hoursToHHMM(stats.logged_block_hours)} registradas + {hoursToHHMM(stats.prior_hours)}{' '}
+      <Link to="/settings" className="text-blue-400 hover:underline">anteriores</Link>
+    </>
+  )
+}
 
 export default function Dashboard() {
   const toast = useToast()
@@ -36,7 +58,13 @@ export default function Dashboard() {
       {stats.data && (
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
           <StatCard label="Total de Voos" value={stats.data.total_flights} icon={Plane} color="blue" />
-          <StatCard label="Horas Totais" value={hoursToHHMM(stats.data.total_block_hours)} icon={Clock} color="green" />
+          <StatCard
+            label="Horas Totais"
+            value={hoursToHHMM(stats.data.total_block_hours)}
+            sub={<ComposicaoDasHoras stats={stats.data} />}
+            icon={Clock}
+            color="green"
+          />
           <StatCard label="Aeroportos Visitados" value={stats.data.unique_airports} icon={MapPin} color="purple" />
           <StatCard label="Aeronaves Utilizadas" value={stats.data.unique_aircraft} icon={Plane} color="amber" />
         </div>
@@ -72,7 +100,7 @@ export default function Dashboard() {
                         <span className="text-slate-500 mx-1">→</span>
                         <span className="font-mono text-blue-300">{f.destination_icao}</span>
                       </td>
-                      <td className="px-3 md:px-5 py-3 text-slate-300">{f.aircraft.registration}</td>
+                      <td className="px-3 md:px-5 py-3 text-slate-300">{aircraftLabel(f.aircraft)}</td>
                       <td className="px-3 md:px-5 py-3 text-slate-300 font-mono hidden sm:table-cell">{block}</td>
                     </tr>
                   )
