@@ -25,14 +25,33 @@ const CustomTooltip = ({ active, payload, label, unit = '' }) => {
 }
 
 // ── Bloco de gráfico ────────────────────────────────────────────────────────
-function ChartCard({ title, children }) {
+function ChartCard({ title, aside, children }) {
   return (
     <div className="bg-[#0c1f3d] border border-white/10 rounded-xl p-5">
-      <h3 className="text-sm font-semibold text-slate-300 uppercase tracking-wider mb-5">{title}</h3>
+      {/* O `aside` existe para informação que antes era desenhada DENTRO da área
+          do gráfico (a legenda da média), onde cobria as barras mais altas. */}
+      <div className="flex items-baseline justify-between gap-3 mb-5">
+        <h3 className="text-sm font-semibold text-slate-300 uppercase tracking-wider">{title}</h3>
+        {aside}
+      </div>
       {children}
     </div>
   )
 }
+
+/** Média de horas de uma série (usada na legenda e na linha de referência). */
+function mediaHoras(linhas) {
+  if (!linhas?.length) return 0
+  return linhas.reduce((soma, l) => soma + l.hours, 0) / linhas.length
+}
+
+/**
+ * Largura do eixo Y para rótulos em HH:MM.
+ *
+ * Com width=38 um rótulo de três dígitos de hora ("118:05") não cabia e saía
+ * cortado. 56px acomoda HHH:MM na fonte 11 usada nos ticks.
+ */
+const LARGURA_EIXO_HHMM = 56
 
 // ── Helper HH:MM (fonte única em lib/utils) ─────────────────────────────────
 import { hoursToHHMM as toHHMM, aircraftLabel } from '../lib/utils'
@@ -182,15 +201,22 @@ export default function Statistics() {
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
 
             {/* Horas por mês */}
-            <ChartCard title="Horas por Mês">
+            <ChartCard
+              title="Horas por Mês"
+              aside={data.hours_by_month.length > 0 && (
+                <span className="text-xs font-medium text-red-400 whitespace-nowrap">
+                  Média {toHHMM(mediaHoras(data.hours_by_month))}
+                </span>
+              )}
+            >
               {data.hours_by_month.length > 0 ? (() => {
                 const avg = data.hours_by_month.reduce((s, m) => s + m.hours, 0) / data.hours_by_month.length
                 return (
                 <ResponsiveContainer width="100%" height={220}>
-                  <BarChart data={data.hours_by_month} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
+                  <BarChart data={data.hours_by_month} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#ffffff08" />
                     <XAxis dataKey="label" tick={{ fill: '#94a3b8', fontSize: 11 }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fill: '#94a3b8', fontSize: 11 }} axisLine={false} tickLine={false} tickFormatter={v => toHHMM(v)} width={38} />
+                    <YAxis tick={{ fill: '#94a3b8', fontSize: 11 }} axisLine={false} tickLine={false} tickFormatter={v => toHHMM(v)} width={LARGURA_EIXO_HHMM} />
                     <Tooltip content={({ active, payload, label }) => {
                       if (!active || !payload?.length) return null
                       return (
@@ -201,8 +227,7 @@ export default function Statistics() {
                       )
                     }} cursor={{ fill: '#ffffff08' }} />
                     <Bar dataKey="hours" radius={[4, 4, 0, 0]} fill="#3b82f6" />
-                    <ReferenceLine y={avg} stroke="#ef4444" strokeDasharray="4 4"
-                      label={{ value: `Média ${toHHMM(avg)}`, fill: '#ef4444', fontSize: 10, position: 'insideTopRight' }} />
+                    <ReferenceLine y={avg} stroke="#ef4444" strokeDasharray="4 4" />
                   </BarChart>
                 </ResponsiveContainer>
                 )
@@ -240,10 +265,10 @@ export default function Statistics() {
             <ChartCard title="Horas por Aeronave">
               {data.hours_by_aircraft.length > 0 ? (
                 <ResponsiveContainer width="100%" height={220}>
-                  <BarChart data={data.hours_by_aircraft} margin={{ top: 0, right: 0, left: 0, bottom: 0 }}>
+                  <BarChart data={data.hours_by_aircraft} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#ffffff08" />
                     <XAxis dataKey="registration" tick={{ fill: '#94a3b8', fontSize: 11 }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fill: '#94a3b8', fontSize: 11 }} axisLine={false} tickLine={false} tickFormatter={v => toHHMM(v)} width={38} />
+                    <YAxis tick={{ fill: '#94a3b8', fontSize: 11 }} axisLine={false} tickLine={false} tickFormatter={v => toHHMM(v)} width={LARGURA_EIXO_HHMM} />
                     <Tooltip
                       content={({ active, payload }) => {
                         if (!active || !payload?.length) return null
@@ -277,7 +302,7 @@ export default function Statistics() {
       {byYear.length > 0 && (
         <ChartCard title="Horas por Ano (carreira completa)">
           <ResponsiveContainer width="100%" height={240}>
-            <BarChart data={byYear} margin={{ top: 0, right: 0, left: -8, bottom: 0 }}>
+            <BarChart data={byYear} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#ffffff08" />
               <XAxis dataKey="year" tick={{ fill: '#94a3b8', fontSize: 11 }} axisLine={false} tickLine={false} />
               <YAxis tick={{ fill: '#94a3b8', fontSize: 11 }} axisLine={false} tickLine={false} tickFormatter={v => `${Math.round(v)}h`} width={44} />

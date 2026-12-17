@@ -209,6 +209,20 @@ def hours_by_year(db: Session = Depends(get_db), owner: Profile | None = Depends
     return result
 
 
+# Abreviacoes de mes em portugues. Tabela explicita de proposito: strftime("%b")
+# depende do locale do processo, e o container do Render roda em C/POSIX, onde
+# sai "Jan/26", "Feb/26" num app inteiro em portugues. Fixar aqui torna o
+# rotulo independente de como o servidor foi configurado.
+_MESES_PT = ("jan", "fev", "mar", "abr", "mai", "jun",
+             "jul", "ago", "set", "out", "nov", "dez")
+
+
+def _rotulo_mes_pt(ano_mes: str) -> str:
+    """'2026-01' -> 'jan/26'."""
+    ano, mes = ano_mes.split("-")
+    return f"{_MESES_PT[int(mes) - 1]}/{ano[2:]}"
+
+
 def _prior_hours_in_range(owner: Profile | None, date_from: Optional[str], date_to: Optional[str]) -> float:
     """Horas anteriores (baldes ANUAIS, sem data) que cabem INTEIRAS no período.
 
@@ -298,7 +312,7 @@ def get_detailed_stats(
         key = f.date.strftime("%Y-%m")
         month_hours[key] = round(month_hours[key] + h, 2)
     hours_by_month = [
-        {"month": k, "label": datetime.strptime(k, "%Y-%m").strftime("%b/%y"), "hours": v}
+        {"month": k, "label": _rotulo_mes_pt(k), "hours": v}
         for k, v in sorted(month_hours.items())
     ]
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   X, Play, Pause, ChevronLeft, ChevronRight, Download,
   Plane, Clock, Route as RouteIcon, MapPin, Sparkles, RotateCcw, Film, Share2,
@@ -76,6 +76,10 @@ export default function Retrospective({ open, onClose }) {
   const [year, setYear] = useState(now.getFullYear())
   const [month, setMonth] = useState(now.getMonth() + 1)
   const [years, setYears] = useState([])
+  // A lista de anos vinha de um catch silencioso: se a requisição falhasse, o
+  // seletor caía no ano corrente sozinho e dava a impressão de que só existia
+  // um ano de voos. Agora a falha aparece e dá para tentar de novo.
+  const [yearsError, setYearsError] = useState(false)
 
   const [slide, setSlide] = useState(MAP)
   const [loading, setLoading] = useState(false)
@@ -99,15 +103,24 @@ export default function Retrospective({ open, onClose }) {
   const periodLabel = mode === 'year' ? String(year) : `${MONTH_LABELS[month - 1]} ${year}`
 
   // Anos com voo (para o seletor)
-  useEffect(() => {
-    if (!open) return
-    getHoursByYear()
+  const carregarAnos = useCallback(() => {
+    return getHoursByYear()
       .then(rows => {
         const ys = rows.map(r => r.year).sort((a, b) => b - a)
         setYears(ys)
+        setYearsError(false)
         if (ys.length && !ys.includes(year)) setYear(ys[0])
       })
-      .catch(() => setYears([]))
+      .catch(() => {
+        setYears([])
+        setYearsError(true)
+      })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [year])
+
+  useEffect(() => {
+    if (!open) return
+    carregarAnos()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
@@ -352,6 +365,16 @@ export default function Retrospective({ open, onClose }) {
                   <option key={y} value={y}>{y}</option>
                 ))}
               </select>
+              {yearsError && (
+                <button
+                  type="button"
+                  onClick={carregarAnos}
+                  className="text-xs text-amber-300 underline decoration-dotted"
+                  title="Não consegui carregar seus anos de voo"
+                >
+                  só o ano atual — recarregar
+                </button>
+              )}
               {mode === 'month' && (
                 <select value={month} onChange={e => setMonth(Number(e.target.value))}
                   className="bg-[#0a1628] border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-blue-500">

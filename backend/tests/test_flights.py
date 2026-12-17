@@ -352,3 +352,29 @@ def test_timeline_periodo_vazio_nao_quebra(client_with_seed):
     client, _ = client_with_seed
     body = client.get("/flights/timeline?date_from=1990-01-01&date_to=1990-12-31").json()
     assert body == {"flights": [], "skipped_no_airport": 0}
+
+
+def test_rotulo_de_mes_em_portugues():
+    """Os gráficos são de um app em português; "Jan/26" e "Feb/26" vinham do
+    strftime("%b"), que segue o locale do processo (C/POSIX no Render)."""
+    from routers.flights import _rotulo_mes_pt
+
+    assert _rotulo_mes_pt("2026-01") == "jan/26"
+    assert _rotulo_mes_pt("2026-02") == "fev/26"
+    assert _rotulo_mes_pt("2025-05") == "mai/25"
+    assert _rotulo_mes_pt("2025-08") == "ago/25"
+    assert _rotulo_mes_pt("2025-09") == "set/25"
+    assert _rotulo_mes_pt("2025-10") == "out/25"
+    assert _rotulo_mes_pt("2025-12") == "dez/25"
+
+
+def test_detailed_stats_rotula_meses_em_portugues(client_with_seed, sample_flight_payload):
+    """O rótulo chega em português pela API, não só na função isolada."""
+    client, _ = client_with_seed
+    assert client.post("/flights/", json=sample_flight_payload).status_code == 201
+
+    meses = client.get("/flights/detailed-stats").json()["hours_by_month"]
+    assert meses, "esperava ao menos um mês"
+    for m in meses:
+        assert m["label"][:3] in ("jan", "fev", "mar", "abr", "mai", "jun",
+                                  "jul", "ago", "set", "out", "nov", "dez"), m["label"]
