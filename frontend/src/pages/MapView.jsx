@@ -10,6 +10,8 @@ import {
   useMap,
 } from '@/components/ui/map'
 import { getMapRoutes } from '../api'
+import { useCachedQuery } from '../hooks/useCachedQuery'
+import { MapSkeleton } from '../components/Skeleton'
 import { useToast } from '../components/Toast'
 import { minutesToHHMM as toHHMM } from '../lib/utils'
 import { PERIODS, buildRange } from '../lib/periods'
@@ -39,7 +41,6 @@ function RouteHoverCleaner({ layerIds, onClear }) {
 }
 
 export default function MapView() {
-  const [routes, setRoutes]     = useState([])
   const [hovered, setHovered]   = useState(null)
   const [mousePos, setMousePos] = useState(null)
   const containerRef = useRef(null)
@@ -48,21 +49,35 @@ export default function MapView() {
   const [customFrom, setCustomFrom] = useState('')
   const [customTo, setCustomTo]     = useState('')
 
-  const load = (pid, from, to) => {
-    const params = pid === 'custom'
+  // O período que está NO AR, separado do que está digitado nos campos de data:
+  // em "personalizado" a busca só acontece quando o usuário clica em Aplicar.
+  const [applied, setApplied] = useState({ period: 'all', from: '', to: '' })
+
+  const periodParams = (pid, from, to) =>
+    pid === 'custom'
       ? { ...(from && { date_from: from }), ...(to && { date_to: to }) }
       : buildRange(pid)
-    getMapRoutes(params)
-      .then(setRoutes)
-      .catch(() => toast('Não consegui carregar as rotas do mapa.', 'error'))
-  }
+
+  const { data, loading, error } = useCachedQuery(
+    `map-routes:${applied.period}:${applied.from}:${applied.to}`,
+    () => getMapRoutes(periodParams(applied.period, applied.from, applied.to)),
+  )
+
+  // Enquanto a primeira busca não volta, `routes` fica vazio de propósito, mas
+  // NADA que dependa da contagem é renderizado (veja `loading` mais abaixo).
+  const routes = data ?? []
 
   useEffect(() => {
-    if (period !== 'custom') load(period)
+    if (error) toast('Não consegui carregar as rotas do mapa.', 'error')
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [error])
+
+  // Trocar de botão de período busca na hora; "personalizado" espera o Aplicar.
+  useEffect(() => {
+    if (period !== 'custom') setApplied({ period, from: '', to: '' })
   }, [period])
 
-  const applyCustom = () => load('custom', customFrom, customTo)
+  const applyCustom = () => setApplied({ period: 'custom', from: customFrom, to: customTo })
 
   // Aeroportos únicos para markers
   const airports = {}
@@ -81,7 +96,11 @@ export default function MapView() {
         <div>
           <h1 className="text-2xl font-bold text-white">Mapa de Rotas</h1>
           <p className="text-slate-400 text-sm mt-1">
-            {routes.length} rota{routes.length !== 1 ? 's' : ''} única{routes.length !== 1 ? 's' : ''} voada{routes.length !== 1 ? 's' : ''}
+            {/* Durante o carregamento mostra um traço, nunca "0 rotas" — o zero
+                parecia resultado real e assustava por ~2s até os dados chegarem. */}
+            {loading
+              ? <span className="text-slate-500">carregando rotas…</span>
+              : `${routes.length} rota${routes.length !== 1 ? 's' : ''} única${routes.length !== 1 ? 's' : ''} voada${routes.length !== 1 ? 's' : ''}`}
           </p>
         </div>
 
@@ -122,6 +141,11 @@ export default function MapView() {
         }}
         onMouseLeave={() => { setHovered(null); setMousePos(null) }}
       >
+        {/* Silhueta por cima do mapa enquanto as rotas não chegam. Fica sobre o
+            <Map> (que já está montado) em vez de substituí-lo: remontar o MapLibre
+            a cada troca de período custaria bem mais que a espera. */}
+        {loading && <MapSkeleton />}
+
         {/* Tooltip flutuante — pointer-events:none para não interferir no mapa */}
         {hovered && mousePos && (
           <div

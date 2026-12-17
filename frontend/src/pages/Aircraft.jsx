@@ -3,23 +3,32 @@ import { getAircraft, createAircraft, deleteAircraft } from '../api'
 import { Plane, Trash2, PlusCircle } from 'lucide-react'
 import { useToast } from '../components/Toast'
 import ConfirmModal from '../components/ConfirmModal'
+import { useCachedQuery, invalidateCache } from '../hooks/useCachedQuery'
+import { Skeleton } from '../components/Skeleton'
 
 export default function Aircraft() {
-  const [list, setList] = useState([])
-  const [loading, setLoading] = useState(true)
   const [form, setForm] = useState({ registration: '', model: '' })
   const [adding, setAdding] = useState(false)
   const [error, setError] = useState('')
   const [confirmId, setConfirmId] = useState(null)
   const toast = useToast()
 
-  const load = () =>
-    getAircraft()
-      .then(setList)
-      .catch(() => toast('Não consegui carregar as aeronaves.', 'error'))
-      .finally(() => setLoading(false))
+  // Mesma chave usada pelo formulário de voo: cadastrar aqui já deixa o dropdown
+  // de lá em dia, e vice-versa.
+  const { data, loading, error: loadError, refetch } = useCachedQuery('aircraft', getAircraft)
+  const list = data ?? []
 
-  useEffect(() => { load() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (loadError) toast('Não consegui carregar as aeronaves.', 'error')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadError])
+
+  // Depois de gravar ou apagar, o cache fica velho: descarta e busca de novo,
+  // senão a próxima tela mostraria a lista anterior.
+  const recarregar = () => {
+    invalidateCache('aircraft')
+    return refetch().catch(() => {})
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -29,7 +38,7 @@ export default function Aircraft() {
       setForm({ registration: '', model: '' })
       setAdding(false)
       toast('Aeronave cadastrada!', 'success')
-      load()
+      recarregar()
     } catch (err) {
       setError(err.response?.data?.detail || 'Erro ao cadastrar aeronave')
     }
@@ -41,7 +50,7 @@ export default function Aircraft() {
     try {
       await deleteAircraft(id)
       toast('Aeronave excluída.', 'warning')
-      load()
+      recarregar()
     } catch (err) {
       toast(err.response?.data?.detail || 'Não consegui excluir a aeronave.', 'error')
     }
@@ -100,7 +109,18 @@ export default function Aircraft() {
       )}
 
       {loading ? (
-        <div className="text-center text-slate-500 py-20">Carregando...</div>
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" aria-busy="true">
+          <span className="sr-only">Carregando as aeronaves…</span>
+          {Array.from({ length: 3 }, (_, i) => (
+            <div key={i} aria-hidden="true" className="bg-[#0c1f3d] border border-white/10 rounded-xl p-5 flex items-start gap-4">
+              <Skeleton className="h-9 w-9 shrink-0 rounded-lg" />
+              <div className="flex-1 min-w-0 space-y-2">
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="h-3 w-32" />
+              </div>
+            </div>
+          ))}
+        </div>
       ) : (
         <>
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">

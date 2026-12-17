@@ -1,6 +1,7 @@
-import { createContext, useContext, useEffect, useState, useCallback } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react'
 import { supabase, AUTH_ENABLED } from '../lib/supabase'
 import { getMe } from '../api'
+import { invalidateCache } from '../hooks/useCachedQuery'
 
 const AuthContext = createContext(null)
 
@@ -13,6 +14,9 @@ export function AuthProvider({ children }) {
   const [profile, setProfile] = useState(null)   // { id, email, role, status, full_name }
   const [loading, setLoading] = useState(AUTH_ENABLED)
   const [profileError, setProfileError] = useState(false)  // getMe() falhou (backend dormindo, rede, CORS)
+
+  // Qual usuário o cache de dados está servindo no momento.
+  const usuarioIdRef = useRef(null)
 
   // Busca o perfil (role/status) do backend depois que há sessão.
   // Marca profileError no fracasso para o portão de acesso poder oferecer "Tentar
@@ -32,6 +36,7 @@ export function AuthProvider({ children }) {
 
     // Sessão inicial
     supabase.auth.getSession().then(async ({ data }) => {
+      usuarioIdRef.current = data.session?.user?.id ?? null
       setSession(data.session)
       if (data.session) await refreshProfile()
       setLoading(false)
@@ -39,6 +44,15 @@ export function AuthProvider({ children }) {
 
     // Reage a login/logout/refresh de token
     const { data: sub } = supabase.auth.onAuthStateChange(async (_event, newSession) => {
+      // Mudou de usuário (ou saiu) sem passar pelo botão de logout — sessão
+      // expirada, login em outra aba: o cache do anterior não pode sobreviver.
+      // A comparação vai numa ref, e não dentro do setState: em StrictMode o
+      // updater roda duas vezes, e limpar cache é efeito colateral.
+      const novoId = newSession?.user?.id ?? null
+      if (usuarioIdRef.current !== novoId) {
+        invalidateCache()
+        usuarioIdRef.current = novoId
+      }
       setSession(newSession)
       if (newSession) await refreshProfile()
       else setProfile(null)
@@ -58,7 +72,14 @@ export function AuthProvider({ children }) {
       options: { data: { full_name: fullName } },  // vira user_metadata.full_name no JWT
     })
 
-  const logout = () => supabase.auth.signOut()
+  // Esvazia o cache de dados ANTES de encerrar a sessão. Sem isso, outro piloto
+  // que entrasse no mesmo navegador veria voos e estatísticas de quem saiu, até
+  // a revalidação chegar — vazamento entre contas, por mais curto que fosse.
+  const logout = () => {
+    invalidateCache()
+    usuarioIdRef.current = null
+    return supabase.auth.signOut()
+  }
 
   const resetPassword = (email) =>
     supabase.auth.resetPasswordForEmail(email, {

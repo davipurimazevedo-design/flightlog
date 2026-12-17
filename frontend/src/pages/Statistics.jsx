@@ -7,6 +7,8 @@ import {
   Cell, CartesianGrid, ReferenceLine,
 } from 'recharts'
 import { PERIODS, buildRange } from '../lib/periods'
+import { useCachedQuery } from '../hooks/useCachedQuery'
+import { StatisticsSkeleton } from '../components/Skeleton'
 
 // Puxa MapLibre — carrega só quando o usuário abre a retrospectiva
 const Retrospective = lazy(() => import('../components/retrospective/Retrospective'))
@@ -43,40 +45,36 @@ export default function Statistics() {
   const [period, setPeriod]         = useState('year')
   const [customFrom, setCustomFrom] = useState('')
   const [customTo, setCustomTo]     = useState('')
-  const [data, setData]             = useState(null)
-  const [loading, setLoading]       = useState(true)
-  const [byYear, setByYear]         = useState([])   // carreira: horas por ano (independe do período)
   const [retroOpen, setRetroOpen]   = useState(false)
 
-  const fetchData = async (pid, from, to) => {
-    setLoading(true)
-    try {
-      let params = {}
-      if (pid === 'custom') {
-        if (from) params.date_from = from
-        if (to)   params.date_to   = to
-      } else {
-        params = buildRange(pid)
-      }
-      const res = await getDetailedStats(params)
-      setData(res)
-    } catch {
-      setData(null)
-    } finally {
-      setLoading(false)
-    }
+  // Período que está no ar, separado do que está digitado: em "personalizado" a
+  // busca só acontece ao clicar em Aplicar.
+  const [applied, setApplied] = useState({ period: 'year', from: '', to: '' })
+
+  const periodParams = ({ period: pid, from, to }) => {
+    if (pid !== 'custom') return buildRange(pid)
+    const params = {}
+    if (from) params.date_from = from
+    if (to)   params.date_to   = to
+    return params
   }
 
-  useEffect(() => {
-    if (period !== 'custom') fetchData(period)
-  }, [period])
+  const stats = useCachedQuery(
+    `detailed-stats:${applied.period}:${applied.from}:${applied.to}`,
+    () => getDetailedStats(periodParams(applied)),
+  )
+  const data = stats.data ?? null
+  const loading = stats.loading
 
   // Horas por ano da carreira — all-time, não muda com o filtro de período.
-  useEffect(() => {
-    getHoursByYear().then(setByYear).catch(() => setByYear([]))
-  }, [])
+  const byYearQuery = useCachedQuery('hours-by-year', getHoursByYear)
+  const byYear = byYearQuery.data ?? []
 
-  const applyCustom = () => fetchData('custom', customFrom, customTo)
+  useEffect(() => {
+    if (period !== 'custom') setApplied({ period, from: '', to: '' })
+  }, [period])
+
+  const applyCustom = () => setApplied({ period: 'custom', from: customFrom, to: customTo })
 
   const inputCls = "bg-[#0a1628] border border-white/10 rounded-lg px-3 py-1.5 text-white text-sm focus:outline-none focus:border-blue-500"
 
@@ -131,9 +129,7 @@ export default function Statistics() {
         </div>
       </div>
 
-      {loading && (
-        <div className="text-center text-slate-500 py-20">Carregando...</div>
-      )}
+      {loading && <StatisticsSkeleton />}
 
       {!loading && data && data.summary.total_flights === 0 && (
         <div className="bg-[#0c1f3d] border border-white/10 rounded-xl p-12 text-center text-slate-500">

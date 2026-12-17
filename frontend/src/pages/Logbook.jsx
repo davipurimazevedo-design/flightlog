@@ -6,6 +6,8 @@ import logoSrc from '../assets/logo.png'
 import { useDebounce } from '../hooks/useDebounce'
 import { useToast } from '../components/Toast'
 import ConfirmModal from '../components/ConfirmModal'
+import { useCachedQuery, invalidateCache } from '../hooks/useCachedQuery'
+import { LogbookSkeleton } from '../components/Skeleton'
 
 import { minutesToHHMM as toHHMM, fmtDateBR, fmtTimeHHMM, flightDurationMinutes } from '../lib/utils'
 
@@ -28,7 +30,6 @@ export default function Logbook() {
   const [dateFrom, setDateFrom]         = useState('')
   const [dateTo, setDateTo]             = useState('')
   const [aircraftId, setAircraftId]     = useState('')
-  const [aircraftList, setAircraftList] = useState([])
   const [showFilters, setShowFilters]   = useState(false)
 
   // Debounce: só dispara a busca 400ms após parar de digitar
@@ -40,14 +41,9 @@ export default function Logbook() {
 
   // ── Paginação ─────────────────────────────────────────────────────────────
   const [page, setPage]                 = useState(1)
-  const [totalFlights, setTotalFlights] = useState(0)
-  const [totalMinutes, setTotalMinutes] = useState(0)
 
   // ── Dados ─────────────────────────────────────────────────────────────────
-  const [flights, setFlights] = useState([])
-  const [loading, setLoading] = useState(true)
 
-  const totalPages = Math.max(1, Math.ceil(totalFlights / PAGE_SIZE))
 
   // ── Params de filtro — usa debouncedSearch para evitar chamadas a cada tecla ──
   const buildParams = useCallback(() => {
@@ -59,42 +55,45 @@ export default function Logbook() {
     return p
   }, [debouncedSearch, aircraftId, dateFrom, dateTo])
 
-  // ── Carrega contagem + horas totais ───────────────────────────────────────
-  const loadCount = useCallback(() => {
-    countFlights(buildParams())
-      .then(d => { setTotalFlights(d.total); setTotalMinutes(d.total_minutes) })
-      .catch(() => {})
-  }, [buildParams])
+  // ── Chave do cache ────────────────────────────────────────
+  // Serializar os filtros dá uma chave estável: voltar do detalhe de um voo para
+  // a mesma página, com os mesmos filtros, responde do cache em vez de esperar.
+  const filtrosKey = JSON.stringify({ ...buildParams(), sortBy, sortDir })
 
-  // ── Carrega voos da página ─────────────────────────────────────────────────
-  const loadPage = useCallback((pg) => {
-    setLoading(true)
-    const params = {
+  // ── Contagem + horas totais ────────────────────────────────
+  const countQuery = useCachedQuery(
+    `flights:count:${JSON.stringify(buildParams())}`,
+    () => countFlights(buildParams()),
+  )
+
+  // ── Voos da página ──────────────────────────────────────
+  const flightsQuery = useCachedQuery(
+    `flights:list:${filtrosKey}:p${page}`,
+    () => getFlights({
       ...buildParams(),
-      skip: (pg - 1) * PAGE_SIZE,
+      skip: (page - 1) * PAGE_SIZE,
       limit: PAGE_SIZE,
       sort_by:  sortBy,
       sort_dir: sortDir,
-    }
-    getFlights(params)
-      .then(setFlights)
-      .catch(() => setFlights([]))
-      .finally(() => setLoading(false))
-  }, [buildParams, sortBy, sortDir])
+    }),
+  )
 
-  // ── Efeitos ────────────────────────────────────────────────────────────────
-  useEffect(() => {
-    getAircraft().then(setAircraftList).catch(() => {})
-  }, [])
+  const flights = flightsQuery.data ?? []
+  const loading = flightsQuery.loading
+  const totalFlights = countQuery.data?.total ?? 0
+  const totalMinutes = countQuery.data?.total_minutes ?? 0
+  const totalPages = Math.max(1, Math.ceil(totalFlights / PAGE_SIZE))
 
+  // Lista de aeronaves do filtro — mesma chave do formulário de voo.
+  const aircraftQuery = useCachedQuery('aircraft', getAircraft)
+  const aircraftList = aircraftQuery.data ?? []
+
+  // ── Efeitos ─────────────────────────────────────────────
+  // Mudou o filtro → volta para a primeira página (a página 7 do resultado antigo
+  // provavelmente nem existe no novo).
   useEffect(() => {
     setPage(1)
-    loadCount()
-  }, [loadCount])
-
-  useEffect(() => {
-    loadPage(page)
-  }, [page, loadPage])
+  }, [filtrosKey])
 
   // ── Exportar PDF ───────────────────────────────────────────────────────────
   const exportPDF = async () => {
@@ -269,8 +268,17 @@ export default function Logbook() {
     await deleteFlight(confirmId)
     setConfirmId(null)
     toast('Voo excluído.', 'warning')
-    loadCount()
-    loadPage(page)
+    // Apagar um voo mexe na lista, na contagem e nas estatísticas: descarta tudo
+    // que deriva de voos, senão o Dashboard mostraria o total antigo.
+    invalidateCache('flights')
+    invalidateCache('stats')
+    invalidateCache('detailed-stats')
+    invalidateCache('hours-by-year')
+    invalidateCache('map-routes')
+    await Promise.all([
+      flightsQuery.refetch().catch(() => {}),
+      countQuery.refetch().catch(() => {}),
+    ])
   }
 
   const handleSort = (col) => {
@@ -411,7 +419,7 @@ export default function Logbook() {
 
       {/* Tabela */}
       {loading ? (
-        <div className="text-center text-slate-500 py-20">Carregando...</div>
+        <LogbookSkeleton />
       ) : flights.length === 0 ? (
         <div className="bg-[#0c1f3d] border border-white/10 rounded-xl p-12 text-center text-slate-500">
           {hasFilters ? 'Nenhum voo encontrado com os filtros selecionados.' : 'Nenhum voo registrado ainda.'}

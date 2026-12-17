@@ -3,6 +3,7 @@ import { useNavigate, useParams, useLocation } from 'react-router-dom'
 import { Plane, PlusCircle } from 'lucide-react'
 import { getAircraft, searchAirports, createFlight, updateFlight, getFlight } from '../api'
 import { useDebounce } from '../hooks/useDebounce'
+import { useCachedQuery, invalidateCache } from '../hooks/useCachedQuery'
 import { useToast } from '../components/Toast'
 
 const todayStr = () => new Date().toISOString().slice(0, 10)
@@ -30,8 +31,11 @@ export default function FlightForm() {
   const toast = useToast()
 
   const [form, setForm] = useState(empty)
-  const [aircraft, setAircraft] = useState([])
-  const [aircraftLoaded, setAircraftLoaded] = useState(false)
+  // Vem do cache compartilhado: quem já passou pela tela de Aeronaves ou abriu
+  // um formulário antes vê o dropdown preenchido de cara.
+  const aircraftQuery = useCachedQuery('aircraft', getAircraft)
+  const aircraft = aircraftQuery.data ?? []
+  const aircraftLoaded = !aircraftQuery.loading
   const [originSearch, setOriginSearch] = useState('')
   const [destSearch, setDestSearch] = useState('')
   const [originResults, setOriginResults] = useState([])
@@ -60,8 +64,6 @@ export default function FlightForm() {
   }, [debouncedDest])
 
   useEffect(() => {
-    getAircraft().then(setAircraft).catch(() => {}).finally(() => setAircraftLoaded(true))
-
     // Pré-preenchimento vindo de "Registrar volta" (FlightDetail)
     const prefill = location.state?.prefill
     if (!isEdit && prefill) {
@@ -134,6 +136,13 @@ export default function FlightForm() {
         await createFlight(payload)
         toast('Voo registrado com sucesso!', 'success')
       }
+      // Gravou: tudo que deriva de voos está velho. Sem isto, o Logbook abriria
+      // com a lista de antes — e o voo recém-salvo pareceria ter sumido.
+      invalidateCache('flights')
+      invalidateCache('stats')
+      invalidateCache('detailed-stats')
+      invalidateCache('hours-by-year')
+      invalidateCache('map-routes')
       navigate('/logbook')
     } catch (err) {
       setError(err.response?.data?.detail || 'Erro ao salvar voo')
@@ -294,8 +303,18 @@ export default function FlightForm() {
           <h2 className="text-sm font-semibold text-slate-300 uppercase tracking-wider">Aeronave</h2>
           <div>
             <label className={labelCls}>Aeronave</label>
-            <select className={inputCls} value={form.aircraft_id} onChange={e => set('aircraft_id', e.target.value)} required>
-              <option value="">Selecione...</option>
+            {/* Enquanto a lista não chega, o campo fica desabilitado e diz que está
+                carregando. Antes ele abria vazio e populava depois, o que parecia
+                "nenhuma aeronave cadastrada". */}
+            <select
+              className={inputCls}
+              value={form.aircraft_id}
+              onChange={e => set('aircraft_id', e.target.value)}
+              disabled={!aircraftLoaded}
+              aria-busy={!aircraftLoaded}
+              required
+            >
+              <option value="">{aircraftLoaded ? 'Selecione...' : 'Carregando aeronaves…'}</option>
               {aircraft.map(a => (
                 <option key={a.id} value={a.id}>{a.registration} — {a.model}</option>
               ))}
