@@ -19,7 +19,7 @@ export function Skeleton({ className = '' }) {
 /** Casca de cartão, igual à do StatCard e dos blocos de gráfico. */
 function Card({ children, className = '' }) {
   return (
-    <div aria-hidden="true" className={`bg-[#0c1f3d] border border-white/10 rounded-xl ${className}`}>
+    <div aria-hidden="true" className={`bg-surface border border-white/10 rounded-xl ${className}`}>
       {children}
     </div>
   )
@@ -128,7 +128,7 @@ export function StatisticsSkeleton() {
 
 export function MapSkeleton() {
   return (
-    <div className="absolute inset-0 z-10 grid place-items-center bg-[#0a1628]" aria-busy="true">
+    <div className="absolute inset-0 z-10 grid place-items-center bg-background" aria-busy="true">
       <span className="sr-only">Carregando o mapa de rotas…</span>
       <div className="w-full max-w-md space-y-3 px-6" aria-hidden="true">
         <Skeleton className="h-2 w-full" />

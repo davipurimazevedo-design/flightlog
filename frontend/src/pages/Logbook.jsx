@@ -15,7 +15,7 @@ import { minutesToHHMM as toHHMM, fmtDateBR, fmtTimeHHMM, flightDurationMinutes,
 const PAGE_SIZE = 20
 
 function SortIcon({ col, sortBy, sortDir }) {
-  if (sortBy !== col) return <ChevronsUpDown size={12} className="inline ml-1 text-slate-600" />
+  if (sortBy !== col) return <ChevronsUpDown size={12} className="inline ml-1 text-muted-dim" />
   return sortDir === 'asc'
     ? <ChevronUp size={12} className="inline ml-1 text-blue-400" />
     : <ChevronDown size={12} className="inline ml-1 text-blue-400" />
@@ -307,7 +307,7 @@ export default function Logbook() {
   const activeCount = [search, dateFrom, dateTo, aircraftId].filter(Boolean).length
   const hasFilters = activeCount > 0
 
-  const inputCls = "bg-[#0a1628] border border-white/10 rounded-lg px-3 py-1.5 text-white text-sm focus:outline-none focus:border-blue-500 placeholder-slate-500"
+  const inputCls = "bg-background border border-white/10 rounded-lg px-3 py-1.5 text-white text-sm focus:outline-none focus:border-blue-500 placeholder-slate-500"
   const thCls = "px-5 py-3 text-left cursor-pointer select-none hover:text-white transition-colors whitespace-nowrap"
 
   return (
@@ -364,13 +364,13 @@ export default function Logbook() {
 
       {/* Barra de filtros — escondida por padrão, revelada pelo botão "Filtros" */}
       {showFilters && (
-      <div className="bg-[#0c1f3d] border border-white/10 rounded-xl p-4">
+      <div className="bg-surface border border-white/10 rounded-xl p-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
 
           <div>
             <label className="text-xs text-slate-400 mb-1 block">Origem / Destino</label>
             <div className="relative">
-              <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+              <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-dim" />
               <input
                 type="text"
                 placeholder="Ex: SBBR"
@@ -432,13 +432,13 @@ export default function Logbook() {
       {loading ? (
         <LogbookSkeleton />
       ) : flights.length === 0 ? (
-        <div className="bg-[#0c1f3d] border border-white/10 rounded-xl p-12 text-center text-slate-500">
+        <div className="bg-surface border border-white/10 rounded-xl p-12 text-center text-muted-dim">
           {hasFilters ? 'Nenhum voo encontrado com os filtros selecionados.' : 'Nenhum voo registrado ainda.'}
         </div>
       ) : (
       <>
         {/* Mobile: lista de cards (sem scroll lateral) */}
-        <div className="md:hidden bg-[#0c1f3d] border border-white/10 rounded-xl divide-y divide-white/5">
+        <div className="md:hidden bg-surface border border-white/10 rounded-xl divide-y divide-white/5">
           {flights.map(f => {
             const diffMin = flightDurationMinutes(f.departure_time, f.arrival_time)
             return (
@@ -450,7 +450,7 @@ export default function Logbook() {
                 <div className="flex items-center justify-between">
                   <div className="font-mono text-sm">
                     <span className="text-blue-300">{f.origin_icao}</span>
-                    <span className="text-slate-500 mx-1">→</span>
+                    <span className="text-muted-dim mx-1">→</span>
                     <span className="text-blue-300">{f.destination_icao}</span>
                   </div>
                   <span className="text-white font-semibold font-mono text-sm">{toHHMM(diffMin)}</span>
@@ -473,7 +473,7 @@ export default function Logbook() {
         </div>
 
         {/* Desktop: tabela */}
-        <div className="hidden md:block bg-[#0c1f3d] border border-white/10 rounded-xl overflow-auto">
+        <div className="hidden md:block bg-surface border border-white/10 rounded-xl overflow-auto">
           <table className="w-full text-sm min-w-[640px]">
             <thead>
               <tr className="border-b border-white/10 text-slate-400 text-xs uppercase tracking-wider">
@@ -510,7 +510,7 @@ export default function Logbook() {
                     </td>
                     <td className="px-5 py-3 font-mono whitespace-nowrap">
                       <span className="text-blue-300">{f.origin_icao}</span>
-                      <span className="text-slate-500 mx-1">→</span>
+                      <span className="text-muted-dim mx-1">→</span>
                       <span className="text-blue-300">{f.destination_icao}</span>
                     </td>
                     <td className="px-5 py-3 text-slate-300">{aircraftLabel(f.aircraft)}</td>
@@ -584,7 +584,7 @@ export default function Logbook() {
       {/* Paginação */}
       {totalPages > 1 && (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-sm">
-          <span className="text-slate-500 text-xs sm:text-sm">
+          <span className="text-muted-dim text-xs sm:text-sm">
             Página {page} de {totalPages} · {totalFlights} voos
           </span>
           <div className="flex gap-1.5 flex-wrap">

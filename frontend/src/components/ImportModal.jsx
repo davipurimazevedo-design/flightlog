@@ -129,7 +129,7 @@ export default function ImportModal({ open, onClose, onImported }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="titulo-importacao"
-        className="relative bg-[#0c1f3d] border border-white/10 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[85vh] flex flex-col"
+        className="relative bg-surface border border-white/10 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[85vh] flex flex-col"
       >
         <div className="flex items-center justify-between gap-4 px-6 py-4 border-b border-white/10">
           <div className="flex items-center gap-3">
@@ -137,7 +137,7 @@ export default function ImportModal({ open, onClose, onImported }) {
             <h2 id="titulo-importacao" className="text-white font-semibold">Importar voos</h2>
           </div>
           <button onClick={fechar} aria-label="Fechar" title="Fechar"
-            className="text-slate-500 hover:text-white transition-colors">
+            className="text-muted-dim hover:text-white transition-colors">
             <X size={18} />
           </button>
         </div>
@@ -160,7 +160,7 @@ export default function ImportModal({ open, onClose, onImported }) {
                          file:text-sm file:font-medium file:bg-blue-600 file:text-white
                          hover:file:bg-blue-700 file:cursor-pointer"
             />
-            {nomeArquivo && <p className="text-xs text-slate-500 mt-2">{nomeArquivo}</p>}
+            {nomeArquivo && <p className="text-xs text-muted-dim mt-2">{nomeArquivo}</p>}
           </div>
 
           {erro && (
@@ -210,7 +210,7 @@ export default function ImportModal({ open, onClose, onImported }) {
                         const { cls, Icon, rotulo } = ESTILO_STATUS[l.status] ?? ESTILO_STATUS.erro
                         return (
                           <tr key={l.linha} className="border-t border-white/5">
-                            <td className="px-3 py-2 text-slate-500 font-mono">{l.linha}</td>
+                            <td className="px-3 py-2 text-muted-dim font-mono">{l.linha}</td>
                             <td className={`px-3 py-2 ${cls}`}>
                               <span className="inline-flex items-center gap-1.5">
                                 <Icon size={13} /> {rotulo}
@@ -223,10 +223,10 @@ export default function ImportModal({ open, onClose, onImported }) {
                                   {l.voo.departure_time}Z–{l.voo.arrival_time}Z · {l.voo.registration}
                                 </span>
                               ) : (
-                                <span className="text-slate-500">{l.mensagem}</span>
+                                <span className="text-muted-dim">{l.mensagem}</span>
                               )}
                               {l.voo && l.mensagem && (
-                                <span className="block text-slate-500 mt-0.5">{l.mensagem}</span>
+                                <span className="block text-muted-dim mt-0.5">{l.mensagem}</span>
                               )}
                             </td>
                           </tr>

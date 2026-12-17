@@ -109,11 +109,11 @@ export default function Admin() {
       </div>
 
       {/* Mobile: cards */}
-      <div className="md:hidden bg-[#0c1f3d] border border-white/10 rounded-xl divide-y divide-white/5">
+      <div className="md:hidden bg-surface border border-white/10 rounded-xl divide-y divide-white/5">
         {loading ? (
-          <div className="px-4 py-8 text-center text-slate-500">Carregando…</div>
+          <div className="px-4 py-8 text-center text-muted-dim">Carregando…</div>
         ) : users.length === 0 ? (
-          <div className="px-4 py-8 text-center text-slate-500">Nenhum usuário.</div>
+          <div className="px-4 py-8 text-center text-muted-dim">Nenhum usuário.</div>
         ) : users.map(u => {
           const badge = STATUS_BADGE[u.status] || STATUS_BADGE.pending
           return (
@@ -121,11 +121,11 @@ export default function Admin() {
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="text-slate-200 text-sm truncate">{u.full_name || u.email}</div>
-                  {u.full_name && <div className="text-xs text-slate-500 truncate">{u.email}</div>}
+                  {u.full_name && <div className="text-xs text-muted-dim truncate">{u.email}</div>}
                 </div>
                 <span className={`text-xs px-2 py-0.5 rounded-full shrink-0 ${badge.cls}`}>{badge.label}</span>
               </div>
-              <div className="flex items-center justify-between text-xs text-slate-500">
+              <div className="flex items-center justify-between text-xs text-muted-dim">
                 <span>
                   <span className={u.role === 'admin' ? 'text-blue-400 font-medium' : ''}>
                     {u.role === 'admin' ? 'Admin' : 'Piloto'}
@@ -141,10 +141,10 @@ export default function Admin() {
       </div>
 
       {/* Desktop: tabela */}
-      <div className="hidden md:block bg-[#0c1f3d] border border-white/10 rounded-xl overflow-hidden">
+      <div className="hidden md:block bg-surface border border-white/10 rounded-xl overflow-hidden">
         <table className="w-full text-sm">
           <thead>
-            <tr className="text-left text-xs text-slate-500 uppercase tracking-wider border-b border-white/10">
+            <tr className="text-left text-xs text-muted-dim uppercase tracking-wider border-b border-white/10">
               <th className="px-5 py-3 font-medium">Piloto</th>
               <th className="px-3 py-3 font-medium">Status</th>
               <th className="px-3 py-3 font-medium">Papel</th>
@@ -155,16 +155,16 @@ export default function Admin() {
           </thead>
           <tbody className="divide-y divide-white/5">
             {loading ? (
-              <tr><td colSpan={6} className="px-5 py-8 text-center text-slate-500">Carregando…</td></tr>
+              <tr><td colSpan={6} className="px-5 py-8 text-center text-muted-dim">Carregando…</td></tr>
             ) : users.length === 0 ? (
-              <tr><td colSpan={6} className="px-5 py-8 text-center text-slate-500">Nenhum usuário.</td></tr>
+              <tr><td colSpan={6} className="px-5 py-8 text-center text-muted-dim">Nenhum usuário.</td></tr>
             ) : users.map(u => {
               const badge = STATUS_BADGE[u.status] || STATUS_BADGE.pending
               return (
                 <tr key={u.id} className="hover:bg-white/[0.02]">
                   <td className="px-5 py-3">
                     <div className="text-slate-200">{u.full_name || u.email}</div>
-                    {u.full_name && <div className="text-xs text-slate-500">{u.email}</div>}
+                    {u.full_name && <div className="text-xs text-muted-dim">{u.email}</div>}
                   </td>
                   <td className="px-3 py-3">
                     <span className={`text-xs px-2 py-0.5 rounded-full ${badge.cls}`}>{badge.label}</span>

@@ -8,10 +8,9 @@ import { Plane } from 'lucide-react'
  * parecer desalinhado: em três delas ele ia encostado à direita, pendurado sob
  * o "Log", com um -mt negativo diferente em cada lugar.
  *
- * Agora ele fica CENTRALIZADO sob a palavra inteira, em versalete espaçado. O
- * espaçamento entre letras precisa de `text-indent` junto: `tracking` acrescenta
- * espaço DEPOIS da última letra também, o que empurraria a palavra meio passo
- * para a esquerda e desfaria a centralização.
+ * No mockup aprovado ele fica à ESQUERDA, em versalete espaçado, com o "B"
+ * sob o "F" de FlightLog. (Na primeira versão eu o havia centralizado; o
+ * mockup decidiu diferente e ele manda.)
  */
 
 const TAMANHOS = {
@@ -26,14 +25,11 @@ export default function Marca({ tamanho = 'medio', className = '', comIcone = tr
   return (
     <span className={`inline-flex items-center gap-2 ${className}`}>
       {comIcone && <Plane className="text-blue-400 transition-colors shrink-0" size={t.icone} />}
-      <span className="flex flex-col items-center">
+      <span className="flex flex-col items-start">
         <span className={`text-white font-bold ${t.palavra} tracking-wide leading-none`}>
           FlightLog
         </span>
-        <span
-          className={`${t.pais} ${t.folga} font-semibold text-amber-400 leading-none tracking-[0.42em]`}
-          style={{ textIndent: '0.42em' }}
-        >
+        <span className={`${t.pais} ${t.folga} font-semibold text-gold leading-none tracking-[0.34em]`}>
           BRASIL
         </span>
       </span>

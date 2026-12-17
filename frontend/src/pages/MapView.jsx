@@ -99,7 +99,7 @@ export default function MapView() {
             {/* Durante o carregamento mostra um traço, nunca "0 rotas" — o zero
                 parecia resultado real e assustava por ~2s até os dados chegarem. */}
             {loading
-              ? <span className="text-slate-500">carregando rotas…</span>
+              ? <span className="text-muted-dim">carregando rotas…</span>
               : `${routes.length} rota${routes.length !== 1 ? 's' : ''} única${routes.length !== 1 ? 's' : ''} voada${routes.length !== 1 ? 's' : ''}`}
           </p>
         </div>
@@ -119,10 +119,10 @@ export default function MapView() {
           ))}
           {period === 'custom' && (
             <div className="flex items-center gap-2 ml-1">
-              <input type="date" className="bg-[#0a1628] border border-white/10 rounded-lg px-2 py-1.5 text-white text-xs focus:outline-none focus:border-blue-500"
+              <input type="date" className="bg-background border border-white/10 rounded-lg px-2 py-1.5 text-white text-xs focus:outline-none focus:border-blue-500"
                 value={customFrom} onChange={e => setCustomFrom(e.target.value)} />
-              <span className="text-slate-500 text-xs">até</span>
-              <input type="date" className="bg-[#0a1628] border border-white/10 rounded-lg px-2 py-1.5 text-white text-xs focus:outline-none focus:border-blue-500"
+              <span className="text-muted-dim text-xs">até</span>
+              <input type="date" className="bg-background border border-white/10 rounded-lg px-2 py-1.5 text-white text-xs focus:outline-none focus:border-blue-500"
                 value={customTo} onChange={e => setCustomTo(e.target.value)} />
               <button onClick={applyCustom} className="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg text-xs font-medium transition-colors">
                 Aplicar
@@ -149,7 +149,7 @@ export default function MapView() {
         {/* Tooltip flutuante — pointer-events:none para não interferir no mapa */}
         {hovered && mousePos && (
           <div
-            className="absolute z-20 bg-[#0a1628] border border-white/15 rounded-xl px-4 py-3 shadow-2xl text-sm pointer-events-none min-w-[200px]"
+            className="absolute z-20 bg-background border border-white/15 rounded-xl px-4 py-3 shadow-2xl text-sm pointer-events-none min-w-[200px]"
             style={{ left: mousePos.x + 16, top: mousePos.y + 16 }}
           >
             {/* Sentidos da rota */}
@@ -163,7 +163,7 @@ export default function MapView() {
               <div key={i} className={i > 0 ? 'mt-3 pt-3 border-t border-white/10' : ''}>
                 <p className="font-mono font-bold text-blue-300 mb-1.5">
                   {dir.origin_icao}
-                  <span className="text-slate-500 mx-1">→</span>
+                  <span className="text-muted-dim mx-1">→</span>
                   {dir.destination_icao}
                 </p>
                 <div className="space-y-1 text-xs">

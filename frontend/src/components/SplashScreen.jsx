@@ -24,8 +24,8 @@ export default function SplashScreen() {
   }, [])
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#0a1628] p-4">
-      <div className="relative w-[420px] max-w-full overflow-hidden rounded-2xl border border-white/10 bg-[#060f1e] px-8 pt-10 pb-12 flex flex-col items-center">
+    <div className="min-h-screen flex items-center justify-center bg-background p-4">
+      <div className="relative w-[420px] max-w-full overflow-hidden rounded-2xl border border-white/10 bg-surface-sunken px-8 pt-10 pb-12 flex flex-col items-center">
 
         {/* Brilho sutil no topo */}
         <div
@@ -66,7 +66,7 @@ export default function SplashScreen() {
         <div className="w-[280px] max-w-full">
           <p
             key={msg}
-            className="mb-2 min-h-[16px] text-center text-xs text-slate-500"
+            className="mb-2 min-h-[16px] text-center text-xs text-muted-dim"
             style={{ animation: 'splash-fade 0.4s ease-in' }}
           >
             {msg}

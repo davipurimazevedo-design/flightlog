@@ -20,7 +20,7 @@ export default class ErrorBoundary extends Component {
 
     return (
       <div className="flex-1 flex items-center justify-center p-8">
-        <div className="bg-[#0c1f3d] border border-red-500/20 rounded-2xl p-8 max-w-md w-full text-center">
+        <div className="bg-surface border border-red-500/20 rounded-2xl p-8 max-w-md w-full text-center">
           <div className="w-14 h-14 rounded-full bg-red-500/10 flex items-center justify-center mx-auto mb-4">
             <AlertTriangle size={28} className="text-red-400" />
           </div>

@@ -16,7 +16,7 @@ export default function ConfirmModal({ open, title, message, onConfirm, onCancel
       />
 
       {/* Caixa */}
-      <div className="relative bg-[#0c1f3d] border border-white/10 rounded-2xl p-6 shadow-2xl w-full max-w-sm mx-4">
+      <div className="relative bg-surface border border-white/10 rounded-2xl p-6 shadow-2xl w-full max-w-sm mx-4">
         <div className="flex items-center gap-3 mb-3">
           <div className="w-9 h-9 rounded-full bg-red-500/15 flex items-center justify-center shrink-0">
             <Trash2 size={16} className="text-red-400" />

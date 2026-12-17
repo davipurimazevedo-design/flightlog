@@ -131,11 +131,11 @@ export default function Dashboard() {
       <div>
         <h2 className="text-lg font-semibold text-white mb-4">Voos Recentes</h2>
         {(recent.data ?? []).length === 0 ? (
-          <div className="bg-[#0c1f3d] border border-white/10 rounded-xl p-8 text-center text-slate-500">
+          <div className="bg-surface border border-white/10 rounded-xl p-8 text-center text-muted-dim">
             Nenhum voo registrado ainda. <a href="/new-flight" className="text-blue-400 hover:underline">Registre o primeiro!</a>
           </div>
         ) : (
-          <div className="bg-[#0c1f3d] border border-white/10 rounded-xl overflow-hidden">
+          <div className="bg-surface border border-white/10 rounded-xl overflow-hidden">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-white/10 text-slate-400 text-xs uppercase">
@@ -165,7 +165,7 @@ export default function Dashboard() {
                       </td>
                       <td className="px-3 md:px-5 py-3">
                         <span className="font-mono text-blue-300">{f.origin_icao}</span>
-                        <span className="text-slate-500 mx-1">→</span>
+                        <span className="text-muted-dim mx-1">→</span>
                         <span className="font-mono text-blue-300">{f.destination_icao}</span>
                       </td>
                       <td className="px-3 md:px-5 py-3 text-slate-300">{aircraftLabel(f.aircraft)}</td>

@@ -56,26 +56,67 @@ body {
 }
 
 @layer base {
+  /*
+   * Tokens da interface.
+   *
+   * Estes valores JÁ EXISTIAM, mas descrevendo outra paleta: --background
+   * estava em #0f172a enquanto o app inteiro pintava #0a1628 na mão. Por isso
+   * ninguém os usava — 67 fundos em hex cru contra 2 usos de token. Agora cada
+   * token vale exatamente a cor que já estava na tela, então adotá-los não
+   * muda um pixel; o que muda é haver um lugar só para mexer depois.
+   */
   :root {
-    --background: 222 47% 11%;
+    /* Superfícies — do mais fundo ao mais alto */
+    /* Casas decimais não são preciosismo: arredondar para o inteiro move o
+       cartão de #0c1f3d para #0c1e3c, e a adoção dos tokens deixaria de ser
+       uma troca neutra. Estes valores reproduzem o RGB exato. */
+    --surface-sunken: 217.5 66.7% 7.1%;   /* #060f1e — telas de autenticação */
+    --background:     216 60% 9.8%;       /* #0a1628 — fundo das telas */
+    --surface:        216.7 67.1% 14.3%;  /* #0c1f3d — cartões, barras, menus */
+
     --foreground: 210 40% 98%;
-    --card: 222 47% 13%;
+    --card: var(--surface);
     --card-foreground: 210 40% 98%;
-    --popover: 222 47% 13%;
+    --popover: var(--surface);
     --popover-foreground: 210 40% 98%;
-    --primary: 217 91% 60%;
+
+    --primary: 217 91% 60%;          /* #3b82f6 */
     --primary-foreground: 210 40% 98%;
+    --primary-soft: 213 94% 68%;     /* #60a5fa — ícones e links sobre escuro */
+
+    /*
+     * O amarelo da MARCA, usado como destaque pontual: o "BRASIL" do logo, a
+     * seta da rota, o chip PIC, o mês atual no gráfico, o filtro ativo.
+     *
+     * Não confundir com o âmbar de AVISO (importação com duplicata, faixa de
+     * offline, toast, conta pendente), que continua em amber-400/500. São dois
+     * significados diferentes que por acaso são amarelos; juntá-los faria o
+     * destaque deixar de destacar, que é o oposto do pedido.
+     */
+    --gold: 48 96% 53%;              /* #facc15 */
+    --gold-foreground: 38 92% 12%;   /* texto sobre preenchimento amarelo */
+
     --secondary: 217 33% 17%;
     --secondary-foreground: 210 40% 98%;
     --muted: 217 33% 17%;
-    --muted-foreground: 215 20% 65%;
+    --muted-foreground: 215 20% 65%; /* #94a3b8 — 6.4:1 sobre o cartão */
+
+    /*
+     * Texto de apoio mais apagado. Substitui o slate-500 (3.45:1), que
+     * reprovava no AA de corpo, e o slate-600 (2.17:1), que era quase
+     * invisível. Aqui dá 5.4:1 sobre o cartão e 6.0:1 sobre o fundo.
+     */
+    --muted-foreground-dim: 216 18% 60%;  /* #8695ac */
+
     --accent: 217 33% 17%;
     --accent-foreground: 210 40% 98%;
     --destructive: 0 84% 60%;
     --border: 217 33% 18%;
     --input: 217 33% 18%;
     --ring: 217 91% 60%;
-    --radius: 0.5rem;
+
+    --radius: 0.5rem;        /* controles: botões, campos, chips */
+    --radius-card: 0.875rem; /* cartões */
   }
 
   * {
@@ -83,8 +124,40 @@ body {
   }
 
   body {
-    background-color: #0a1628;
+    background-color: hsl(var(--background));
     color: #e2e8f0;
+    /*
+     * Números em largura fixa no app inteiro. Horas, datas e ICAO param de
+     * "dançar" quando o valor muda, e colunas de tabela alinham sem truque de
+     * layout. Vale globalmente de propósito: eram 37 pontos renderizando
+     * horário, e marcar um a um deixaria o próximo esquecido.
+     */
+    font-variant-numeric: tabular-nums;
+  }
+
+  /*
+   * Foco visível para quem navega por teclado. O anel fica FORA do elemento
+   * (offset) para não encolher o alvo nem sumir sobre fundo escuro.
+   */
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+    border-radius: var(--radius);
+  }
+
+  /*
+   * Alvo de toque mínimo no celular. Vale só em tela de toque — no desktop o
+   * mouse acerta alvos pequenos e esticar tudo estragaria a densidade.
+   * `:where` mantém a especificidade em zero, então qualquer classe utilitária
+   * continua podendo sobrescrever.
+   */
+  @media (hover: none) and (pointer: coarse) {
+    :where(button, a[href], [role="button"], summary, input[type="checkbox"], input[type="radio"]) {
+      min-height: 44px;
+    }
+    :where(button, [role="button"]):not(:has(> input)) {
+      min-width: 44px;
+    }
   }
 
   /* mapcn popup overrides */

@@ -19,12 +19,12 @@ function InfoCard({ icon: Icon, label, value, sub, color = 'blue' }) {
     slate:  'text-slate-400  bg-slate-400/10  border-slate-400/20',
   }
   return (
-    <div className="bg-[#0c1f3d] border border-white/10 rounded-xl p-3 md:p-4 flex items-start gap-3 md:gap-4">
+    <div className="bg-surface border border-white/10 rounded-xl p-3 md:p-4 flex items-start gap-3 md:gap-4">
       <div className={`w-9 h-9 md:w-10 md:h-10 rounded-lg flex items-center justify-center border shrink-0 ${colors[color]}`}>
         <Icon size={17} />
       </div>
       <div className="min-w-0">
-        <p className="text-[10px] md:text-xs text-slate-500 uppercase tracking-wider mb-0.5">{label}</p>
+        <p className="text-[10px] md:text-xs text-muted-dim uppercase tracking-wider mb-0.5">{label}</p>
         <p className="text-white font-semibold text-sm md:text-base font-mono break-words">{value}</p>
         {sub && <p className="text-slate-400 text-xs mt-0.5 break-words">{sub}</p>}
       </div>
@@ -111,7 +111,7 @@ export default function FlightDetail() {
   }
 
   if (loading) {
-    return <div className="p-8 text-slate-500 text-center py-20">Carregando...</div>
+    return <div className="p-8 text-muted-dim text-center py-20">Carregando...</div>
   }
 
   if (!flight) return null
@@ -143,22 +143,22 @@ export default function FlightDetail() {
       </button>
 
       {/* Cabeçalho */}
-      <div className="bg-[#0c1f3d] border border-white/10 rounded-2xl p-5 md:p-6">
+      <div className="bg-surface border border-white/10 rounded-2xl p-5 md:p-6">
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
             {/* Rota principal */}
             <div className="flex items-center gap-2 md:gap-3 mb-1">
               <span className="text-2xl md:text-4xl font-bold font-mono text-blue-300">{flight.origin_icao}</span>
-              <span className="text-slate-500 text-lg md:text-2xl">→</span>
+              <span className="text-muted-dim text-lg md:text-2xl">→</span>
               <span className="text-2xl md:text-4xl font-bold font-mono text-blue-300">{flight.destination_icao}</span>
             </div>
             {/* Nomes dos aeroportos */}
             <p className="text-slate-400 text-sm">
               {origin?.name || flight.origin_icao}
-              <span className="mx-2 text-slate-600">·</span>
+              <span className="mx-2 text-muted-dim">·</span>
               {dest?.name || flight.destination_icao}
             </p>
-            <p className="text-slate-500 text-xs mt-1">{dateStr}</p>
+            <p className="text-muted-dim text-xs mt-1">{dateStr}</p>
             {/* Badges: função, regras, período */}
             <div className="flex flex-wrap gap-2 mt-3">
               {flight.role && (
@@ -253,7 +253,7 @@ export default function FlightDetail() {
 
         {/* Observações */}
         {flight.remarks && (
-          <div className="bg-[#0c1f3d] border border-white/10 rounded-xl p-5">
+          <div className="bg-surface border border-white/10 rounded-xl p-5">
             <div className="flex items-center gap-2 mb-3">
               <FileText size={14} className="text-slate-400" />
               <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Observações</h3>
@@ -265,7 +265,7 @@ export default function FlightDetail() {
 
         {/* Mini-mapa */}
         {hasMap && (
-          <div className="bg-[#0c1f3d] border border-white/10 rounded-xl overflow-hidden">
+          <div className="bg-surface border border-white/10 rounded-xl overflow-hidden">
             <div className="px-5 py-3 border-b border-white/10">
               <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Rota no Mapa</h3>
             </div>

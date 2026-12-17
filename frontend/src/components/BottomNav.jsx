@@ -22,7 +22,7 @@ const moreLinks = [
 
 const tabClass = ({ isActive }) =>
   `flex flex-col items-center justify-center gap-0.5 flex-1 py-2 text-[10px] font-medium transition-colors
-   ${isActive ? 'text-blue-400' : 'text-slate-500 hover:text-slate-300'}`
+   ${isActive ? 'text-blue-400' : 'text-muted-dim hover:text-slate-300'}`
 
 const sheetLinkClass = 'flex items-center gap-3 px-3 py-3 rounded-lg text-sm text-slate-300 hover:bg-white/5 transition-colors'
 
@@ -44,7 +44,7 @@ export default function BottomNav() {
     <>
       {/* Barra inferior — só mobile */}
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 flex items-stretch
-                      bg-[#0c1f3d]/95 backdrop-blur border-t border-white/10
+                      bg-surface/95 backdrop-blur border-t border-white/10
                       pb-[env(safe-area-inset-bottom)]">
         {tabs.map(({ to, label, icon: Icon, end }) => (
           <NavLink key={to} to={to} end={end} className={tabClass}>
@@ -54,7 +54,7 @@ export default function BottomNav() {
         ))}
         <button
           onClick={() => setMoreOpen(true)}
-          className="flex flex-col items-center justify-center gap-0.5 flex-1 py-2 text-[10px] font-medium text-slate-500 hover:text-slate-300"
+          className="flex flex-col items-center justify-center gap-0.5 flex-1 py-2 text-[10px] font-medium text-muted-dim hover:text-slate-300"
         >
           <Menu size={20} />
           Mais
@@ -66,13 +66,13 @@ export default function BottomNav() {
         <div className="md:hidden fixed inset-0 z-50" onClick={close}>
           <div className="absolute inset-0 bg-black/60" />
           <div
-            className="absolute bottom-0 inset-x-0 bg-[#0c1f3d] border-t border-white/10 rounded-t-2xl
+            className="absolute bottom-0 inset-x-0 bg-surface border-t border-white/10 rounded-t-2xl
                        p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-3">
               <span className="text-sm font-semibold text-slate-300">Mais</span>
-              <button onClick={close} className="text-slate-500 hover:text-white p-1">
+              <button onClick={close} className="text-muted-dim hover:text-white p-1">
                 <X size={18} />
               </button>
             </div>

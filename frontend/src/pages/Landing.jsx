@@ -81,7 +81,7 @@ function BotaoSecundario({ to, children }) {
 
 export default function Landing() {
   return (
-    <div className="min-h-screen bg-[#060f1e] text-slate-300">
+    <div className="min-h-screen bg-surface-sunken text-slate-300">
       {/* Topo */}
       <header className="border-b border-white/5">
         <div className="max-w-5xl mx-auto px-5 py-4 flex items-center justify-between gap-4">
@@ -111,7 +111,7 @@ export default function Landing() {
           </div>
           {/* A ressalva fica aqui, e não escondida no rodapé: está nos Termos, e
               omitir seria vender o app como o que ele não é. */}
-          <p className="mt-8 text-xs text-slate-500 max-w-xl mx-auto">
+          <p className="mt-8 text-xs text-muted-dim max-w-xl mx-auto">
             Ferramenta de apoio. Não substitui o diário de bordo oficial nem
             documentação exigida pela ANAC ou pelo DECEA.
           </p>
@@ -124,7 +124,7 @@ export default function Landing() {
             {RECURSOS.map(({ Icon, titulo, texto }) => (
               <div
                 key={titulo}
-                className="bg-[#0c1f3d] border border-white/10 rounded-xl p-5"
+                className="bg-surface border border-white/10 rounded-xl p-5"
               >
                 <Icon className="text-blue-400 mb-3" size={20} />
                 <h3 className="text-white font-semibold text-sm">{titulo}</h3>
@@ -136,7 +136,7 @@ export default function Landing() {
 
         {/* Aeródromos */}
         <section className="max-w-5xl mx-auto px-5 pb-16">
-          <div className="bg-[#0c1f3d] border border-white/10 rounded-xl p-6 sm:p-8 flex flex-col sm:flex-row items-start gap-5">
+          <div className="bg-surface border border-white/10 rounded-xl p-6 sm:p-8 flex flex-col sm:flex-row items-start gap-5">
             <Search className="text-amber-400 shrink-0" size={24} />
             <div>
               <h2 className="text-lg font-semibold text-white">Aeródromos do Brasil</h2>
@@ -157,14 +157,14 @@ export default function Landing() {
             <BotaoPrimario to="/signup">Criar conta</BotaoPrimario>
           </div>
           {/* Sem este aviso a pessoa cria conta, não entra e acha que quebrou. */}
-          <p className="mt-5 text-xs text-slate-500">
+          <p className="mt-5 text-xs text-muted-dim">
             Novas contas passam por aprovação antes da liberação.
           </p>
         </section>
       </main>
 
       <footer className="border-t border-white/5">
-        <div className="max-w-5xl mx-auto px-5 py-6 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-slate-600">
+        <div className="max-w-5xl mx-auto px-5 py-6 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-muted-dim">
           <span>Criado por Davi Purim</span>
           <span className="text-slate-700">·</span>
           <Link to="/termos" className="hover:text-slate-400 transition-colors">Termos de Uso</Link>

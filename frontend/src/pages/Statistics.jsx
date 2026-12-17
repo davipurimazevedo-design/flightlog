@@ -17,7 +17,7 @@ const Retrospective = lazy(() => import('../components/retrospective/Retrospecti
 const CustomTooltip = ({ active, payload, label, unit = '' }) => {
   if (!active || !payload?.length) return null
   return (
-    <div className="bg-[#0a1628] border border-white/10 rounded-lg px-3 py-2 text-sm shadow-xl">
+    <div className="bg-background border border-white/10 rounded-lg px-3 py-2 text-sm shadow-xl">
       <p className="text-slate-400 mb-1">{label}</p>
       <p className="text-white font-bold">{payload[0].value}{unit}</p>
     </div>
@@ -27,7 +27,7 @@ const CustomTooltip = ({ active, payload, label, unit = '' }) => {
 // ── Bloco de gráfico ────────────────────────────────────────────────────────
 function ChartCard({ title, aside, children }) {
   return (
-    <div className="bg-[#0c1f3d] border border-white/10 rounded-xl p-5">
+    <div className="bg-surface border border-white/10 rounded-xl p-5">
       {/* O `aside` existe para informação que antes era desenhada DENTRO da área
           do gráfico (a legenda da média), onde cobria as barras mais altas. */}
       <div className="flex items-baseline justify-between gap-3 mb-5">
@@ -95,7 +95,7 @@ export default function Statistics() {
 
   const applyCustom = () => setApplied({ period: 'custom', from: customFrom, to: customTo })
 
-  const inputCls = "bg-[#0a1628] border border-white/10 rounded-lg px-3 py-1.5 text-white text-sm focus:outline-none focus:border-blue-500"
+  const inputCls = "bg-background border border-white/10 rounded-lg px-3 py-1.5 text-white text-sm focus:outline-none focus:border-blue-500"
 
   return (
     <div className="p-4 md:p-8 space-y-6">
@@ -135,7 +135,7 @@ export default function Statistics() {
           {period === 'custom' && (
             <div className="flex items-center gap-2 ml-2">
               <input type="date" className={inputCls} value={customFrom} onChange={e => setCustomFrom(e.target.value)} />
-              <span className="text-slate-500 text-sm">até</span>
+              <span className="text-muted-dim text-sm">até</span>
               <input type="date" className={inputCls} value={customTo} onChange={e => setCustomTo(e.target.value)} />
               <button
                 onClick={applyCustom}
@@ -151,7 +151,7 @@ export default function Statistics() {
       {loading && <StatisticsSkeleton />}
 
       {!loading && data && data.summary.total_flights === 0 && (
-        <div className="bg-[#0c1f3d] border border-white/10 rounded-xl p-12 text-center text-slate-500">
+        <div className="bg-surface border border-white/10 rounded-xl p-12 text-center text-muted-dim">
           Nenhum voo encontrado no período selecionado.
         </div>
       )}
@@ -220,7 +220,7 @@ export default function Statistics() {
                     <Tooltip content={({ active, payload, label }) => {
                       if (!active || !payload?.length) return null
                       return (
-                        <div className="bg-[#0a1628] border border-white/10 rounded-lg px-3 py-2 text-sm shadow-xl">
+                        <div className="bg-background border border-white/10 rounded-lg px-3 py-2 text-sm shadow-xl">
                           <p className="text-slate-400 mb-1">{label}</p>
                           <p className="text-white font-bold font-mono">{toHHMM(payload[0].value)}</p>
                         </div>
@@ -232,7 +232,7 @@ export default function Statistics() {
                 </ResponsiveContainer>
                 )
               })() : (
-                <p className="text-slate-500 text-sm text-center py-16">Sem dados</p>
+                <p className="text-muted-dim text-sm text-center py-16">Sem dados</p>
               )}
             </ChartCard>
 
@@ -257,7 +257,7 @@ export default function Statistics() {
                   </BarChart>
                 </ResponsiveContainer>
               ) : (
-                <p className="text-slate-500 text-sm text-center py-16">Sem dados</p>
+                <p className="text-muted-dim text-sm text-center py-16">Sem dados</p>
               )}
             </ChartCard>
 
@@ -274,7 +274,7 @@ export default function Statistics() {
                         if (!active || !payload?.length) return null
                         const d = payload[0].payload
                         return (
-                          <div className="bg-[#0a1628] border border-white/10 rounded-lg px-3 py-2 text-sm shadow-xl">
+                          <div className="bg-background border border-white/10 rounded-lg px-3 py-2 text-sm shadow-xl">
                             <p className="text-slate-400 mb-1">{aircraftLabel(d)}</p>
                             <p className="text-white font-bold font-mono">{toHHMM(d.hours)}</p>
                           </div>
@@ -290,7 +290,7 @@ export default function Statistics() {
                   </BarChart>
                 </ResponsiveContainer>
               ) : (
-                <p className="text-slate-500 text-sm text-center py-16">Sem dados</p>
+                <p className="text-muted-dim text-sm text-center py-16">Sem dados</p>
               )}
             </ChartCard>
 
@@ -312,7 +312,7 @@ export default function Statistics() {
                   if (!active || !payload?.length) return null
                   const d = payload[0].payload
                   return (
-                    <div className="bg-[#0a1628] border border-white/10 rounded-lg px-3 py-2 text-sm shadow-xl">
+                    <div className="bg-background border border-white/10 rounded-lg px-3 py-2 text-sm shadow-xl">
                       <p className="text-slate-400 mb-1">{label}</p>
                       {d.logged > 0 && <p className="text-blue-300 font-mono text-xs">Voado: {toHHMM(d.logged)}</p>}
                       {d.prior > 0 && <p className="text-slate-400 font-mono text-xs">Anterior: {toHHMM(d.prior)}</p>}
@@ -325,7 +325,7 @@ export default function Statistics() {
               <Bar dataKey="prior" stackId="a" fill="#64748b" radius={[4, 4, 0, 0]} name="Anterior" />
             </BarChart>
           </ResponsiveContainer>
-          <div className="flex items-center gap-4 mt-3 text-xs text-slate-500">
+          <div className="flex items-center gap-4 mt-3 text-xs text-muted-dim">
             <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-blue-500" /> Registrado aqui</span>
             <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-slate-500" /> Horas anteriores</span>
           </div>

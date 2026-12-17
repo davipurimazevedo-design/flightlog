@@ -152,7 +152,7 @@ export default function FlightForm() {
     }
   }
 
-  const inputCls = "w-full bg-[#0a1628] border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-blue-500"
+  const inputCls = "w-full bg-background border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-blue-500"
   const labelCls = "text-xs text-slate-400 mb-1 block"
 
   // Usuário novo: sem nenhuma aeronave, não dá pra registrar voo — orienta a cadastrar.
@@ -161,7 +161,7 @@ export default function FlightForm() {
       <div className="p-4 md:p-8 max-w-2xl">
         <h1 className="text-2xl font-bold text-white mb-1">Novo Voo</h1>
         <p className="text-slate-400 text-sm mb-6">Preencha os dados do voo</p>
-        <div className="bg-[#0c1f3d] border border-white/10 rounded-xl p-8 text-center">
+        <div className="bg-surface border border-white/10 rounded-xl p-8 text-center">
           <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-blue-500/10 text-blue-400 flex items-center justify-center">
             <Plane size={26} />
           </div>
@@ -190,7 +190,7 @@ export default function FlightForm() {
       <form onSubmit={handleSubmit} className="space-y-6">
 
         {/* Rota */}
-        <div className="bg-[#0c1f3d] border border-white/10 rounded-xl p-5 space-y-4">
+        <div className="bg-surface border border-white/10 rounded-xl p-5 space-y-4">
           <h2 className="text-sm font-semibold text-slate-300 uppercase tracking-wider">Rota</h2>
           <div className="grid grid-cols-2 gap-4">
             {/* Origem */}
@@ -204,7 +204,7 @@ export default function FlightForm() {
                 required
               />
               {originResults.length > 0 && (
-                <ul className="absolute z-10 mt-1 w-full bg-[#0c1f3d] border border-white/10 rounded-lg overflow-hidden text-sm">
+                <ul className="absolute z-10 mt-1 w-full bg-surface border border-white/10 rounded-lg overflow-hidden text-sm">
                   {originResults.map(a => (
                     <li
                       key={a.icao}
@@ -228,7 +228,7 @@ export default function FlightForm() {
                 required
               />
               {destResults.length > 0 && (
-                <ul className="absolute z-10 mt-1 w-full bg-[#0c1f3d] border border-white/10 rounded-lg overflow-hidden text-sm">
+                <ul className="absolute z-10 mt-1 w-full bg-surface border border-white/10 rounded-lg overflow-hidden text-sm">
                   {destResults.map(a => (
                     <li
                       key={a.icao}
@@ -245,7 +245,7 @@ export default function FlightForm() {
         </div>
 
         {/* Tempos */}
-        <div className="bg-[#0c1f3d] border border-white/10 rounded-xl p-5 space-y-4">
+        <div className="bg-surface border border-white/10 rounded-xl p-5 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-slate-300 uppercase tracking-wider">Tempos</h2>
             {/* Preview do tempo de voo calculado */}
@@ -300,7 +300,7 @@ export default function FlightForm() {
         </div>
 
         {/* Aeronave */}
-        <div className="bg-[#0c1f3d] border border-white/10 rounded-xl p-5 space-y-4">
+        <div className="bg-surface border border-white/10 rounded-xl p-5 space-y-4">
           <h2 className="text-sm font-semibold text-slate-300 uppercase tracking-wider">Aeronave</h2>
           <div>
             <label className={labelCls}>Aeronave</label>
@@ -324,7 +324,7 @@ export default function FlightForm() {
         </div>
 
         {/* Detalhes do voo */}
-        <div className="bg-[#0c1f3d] border border-white/10 rounded-xl p-5 space-y-4">
+        <div className="bg-surface border border-white/10 rounded-xl p-5 space-y-4">
           <h2 className="text-sm font-semibold text-slate-300 uppercase tracking-wider">Detalhes</h2>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
@@ -354,7 +354,7 @@ export default function FlightForm() {
         </div>
 
         {/* Observações */}
-        <div className="bg-[#0c1f3d] border border-white/10 rounded-xl p-5">
+        <div className="bg-surface border border-white/10 rounded-xl p-5">
           <label className={labelCls}>Observações</label>
           <textarea
             className={inputCls + ' resize-none h-20'}

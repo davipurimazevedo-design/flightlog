@@ -28,10 +28,10 @@ export default function Sidebar() {
   ]
 
   return (
-    <aside className="hidden md:flex w-56 h-screen sticky top-0 bg-[#0c1f3d] border-r border-white/10 flex-col py-6 px-3 shrink-0 overflow-y-auto">
+    <aside className="hidden md:flex w-56 h-screen sticky top-0 bg-surface border-r border-white/10 flex-col py-6 px-3 shrink-0 overflow-y-auto">
       <NavLink to="/" end className="px-3 mb-8 flex items-center gap-2 group" title="Ir para o Dashboard">
         <Marca tamanho="pequeno" />
-        <span className="text-[11px] text-slate-500 font-mono leading-none self-end mb-0.5">
+        <span className="text-[11px] text-muted-dim font-mono leading-none self-end mb-0.5">
           v{APP_VERSION}
         </span>
       </NavLink>
@@ -61,13 +61,13 @@ export default function Sidebar() {
           </div>
           <button
             onClick={logout}
-            className="mt-2 flex items-center gap-2 text-xs text-slate-500 hover:text-white transition-colors"
+            className="mt-2 flex items-center gap-2 text-xs text-muted-dim hover:text-white transition-colors"
           >
             <LogOut size={13} /> Sair
           </button>
         </div>
       ) : (
-        <div className="px-3 mt-3 text-xs text-slate-600">
+        <div className="px-3 mt-3 text-xs text-muted-dim">
           <div>Criado por Davi Purim</div>
         </div>
       )}
@@ -76,7 +76,7 @@ export default function Sidebar() {
           Antes Termos e Privacidade só eram alcançáveis pelo Cadastro e por
           Configurações, então quem já usava o app não tinha como reler o que
           aceitou sem sair procurando. */}
-      <div className="px-3 mt-3 flex flex-wrap items-center gap-x-2 text-[11px] text-slate-600">
+      <div className="px-3 mt-3 flex flex-wrap items-center gap-x-2 text-[11px] text-muted-dim">
         <Link to="/termos" className="hover:text-slate-400">Termos</Link>
         <span className="text-slate-700">·</span>
         <Link to="/privacidade" className="hover:text-slate-400">Privacidade</Link>

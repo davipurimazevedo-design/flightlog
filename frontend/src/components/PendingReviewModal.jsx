@@ -9,7 +9,7 @@ export default function PendingReviewModal({ flights, onConfirm, onDismiss, onDi
 
   return (
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
-      <div className="bg-[#0c1f3d] border border-white/10 rounded-xl shadow-2xl w-full max-w-lg">
+      <div className="bg-surface border border-white/10 rounded-xl shadow-2xl w-full max-w-lg">
 
         {/* Header */}
         <div className="flex items-center gap-3 px-6 py-4 border-b border-white/10">
@@ -22,7 +22,7 @@ export default function PendingReviewModal({ flights, onConfirm, onDismiss, onDi
           </div>
           <button
             onClick={onDismissAll}
-            className="text-slate-500 hover:text-white transition-colors p-1"
+            className="text-muted-dim hover:text-white transition-colors p-1"
             title="Dispensar todos"
           >
             <X size={16} />
@@ -38,15 +38,15 @@ export default function PendingReviewModal({ flights, onConfirm, onDismiss, onDi
                   <span className="font-mono text-blue-300 text-sm font-medium">
                     {f.origin_icao}
                   </span>
-                  <span className="text-slate-500 text-xs">→</span>
+                  <span className="text-muted-dim text-xs">→</span>
                   <span className="font-mono text-blue-300 text-sm font-medium">
                     {f.destination_icao}
                   </span>
-                  <span className="text-slate-500 text-xs ml-1">
+                  <span className="text-muted-dim text-xs ml-1">
                     {durationHHMM(f.departure_time, f.arrival_time)}h
                   </span>
                 </div>
-                <div className="text-xs text-slate-500 mt-0.5">
+                <div className="text-xs text-muted-dim mt-0.5">
                   {aircraftLabel(f.aircraft)} &bull;{' '}
                   {fmtDateBR(f.date)} &bull;{' '}
                   {fmtTimeHHMM(f.departure_time)}Z – {fmtTimeHHMM(f.arrival_time)}Z
@@ -70,7 +70,7 @@ export default function PendingReviewModal({ flights, onConfirm, onDismiss, onDi
                 </button>
                 <button
                   onClick={() => onDismiss(f.id)}
-                  className="p-1.5 rounded-lg text-slate-500 hover:text-white hover:bg-white/10 transition-colors"
+                  className="p-1.5 rounded-lg text-muted-dim hover:text-white hover:bg-white/10 transition-colors"
                   title="Dispensar"
                 >
                   <X size={14} />

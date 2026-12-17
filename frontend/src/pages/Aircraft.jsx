@@ -76,14 +76,14 @@ export default function Aircraft() {
       </div>
 
       {adding && (
-        <form onSubmit={handleSubmit} className="bg-[#0c1f3d] border border-white/10 rounded-xl p-5 space-y-4">
+        <form onSubmit={handleSubmit} className="bg-surface border border-white/10 rounded-xl p-5 space-y-4">
           <h2 className="text-white font-semibold">Cadastrar aeronave</h2>
           {error && <p className="text-red-400 text-sm">{error}</p>}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="text-xs text-slate-400 mb-1 block">Matrícula</label>
               <input
-                className="w-full bg-[#0a1628] border border-white/10 rounded-lg px-3 py-2 text-white text-sm uppercase focus:outline-none focus:border-blue-500"
+                className="w-full bg-background border border-white/10 rounded-lg px-3 py-2 text-white text-sm uppercase focus:outline-none focus:border-blue-500"
                 placeholder="PR-ABC"
                 value={form.registration}
                 onChange={e => setForm(p => ({ ...p, registration: e.target.value.toUpperCase() }))}
@@ -93,7 +93,7 @@ export default function Aircraft() {
             <div>
               <label className="text-xs text-slate-400 mb-1 block">Modelo</label>
               <input
-                className="w-full bg-[#0a1628] border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-blue-500"
+                className="w-full bg-background border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-blue-500"
                 placeholder="Cessna 172"
                 value={form.model}
                 onChange={e => setForm(p => ({ ...p, model: e.target.value }))}
@@ -116,7 +116,7 @@ export default function Aircraft() {
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" aria-busy="true">
           <span className="sr-only">Carregando as aeronaves…</span>
           {Array.from({ length: 3 }, (_, i) => (
-            <div key={i} aria-hidden="true" className="bg-[#0c1f3d] border border-white/10 rounded-xl p-5 flex items-start gap-4">
+            <div key={i} aria-hidden="true" className="bg-surface border border-white/10 rounded-xl p-5 flex items-start gap-4">
               <Skeleton className="h-9 w-9 shrink-0 rounded-lg" />
               <div className="flex-1 min-w-0 space-y-2">
                 <Skeleton className="h-4 w-24" />
@@ -129,7 +129,7 @@ export default function Aircraft() {
         <>
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {list.map(a => (
-              <div key={a.id} className="bg-[#0c1f3d] border border-white/10 rounded-xl p-5 flex items-start gap-4">
+              <div key={a.id} className="bg-surface border border-white/10 rounded-xl p-5 flex items-start gap-4">
                 <div className="bg-blue-500/10 text-blue-400 p-2 rounded-lg">
                   <Plane size={20} />
                 </div>
@@ -141,7 +141,7 @@ export default function Aircraft() {
                   onClick={() => setConfirmId(a.id)}
                   title={`Excluir ${aircraftLabel(a)}`}
                   aria-label={`Excluir a aeronave ${aircraftLabel(a)}`}
-                  className="text-slate-600 hover:text-red-400 transition-colors"
+                  className="text-muted-dim hover:text-red-400 transition-colors"
                 >
                   <Trash2 size={15} />
                 </button>
@@ -150,7 +150,7 @@ export default function Aircraft() {
           </div>
 
           {list.length === 0 && !adding && (
-            <div className="bg-[#0c1f3d] border border-white/10 rounded-xl p-12 text-center text-slate-500">
+            <div className="bg-surface border border-white/10 rounded-xl p-12 text-center text-muted-dim">
               Nenhuma aeronave cadastrada.
             </div>
           )}

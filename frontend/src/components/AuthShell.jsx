@@ -15,7 +15,7 @@ const PROMESSAS = [
 /** Card usado nas telas de login/cadastro/senha. */
 export default function AuthShell({ title, subtitle, children, footer }) {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#060f1e] p-4">
+    <div className="min-h-screen flex items-center justify-center bg-surface-sunken p-4">
       {/*
         Em tela larga vira duas colunas: a apresentação à esquerda, o formulário
         à direita. Abaixo de 1024px a coluna da esquerda some por completo e o
@@ -36,7 +36,7 @@ export default function AuthShell({ title, subtitle, children, footer }) {
               </li>
             ))}
           </ul>
-          <p className="mt-7 text-xs text-slate-600 max-w-sm">
+          <p className="mt-7 text-xs text-muted-dim max-w-sm">
             Ferramenta de apoio. Não substitui o diário de bordo oficial nem
             documentação exigida pela ANAC ou pelo DECEA.
           </p>
@@ -48,7 +48,7 @@ export default function AuthShell({ title, subtitle, children, footer }) {
           <Marca tamanho="medio" />
         </div>
 
-        <div className="bg-[#0c1f3d] border border-white/10 rounded-xl shadow-2xl p-7">
+        <div className="bg-surface border border-white/10 rounded-xl shadow-2xl p-7">
           <h1 className="text-lg font-semibold text-white">{title}</h1>
           {subtitle && <p className="text-sm text-slate-400 mt-1 mb-5">{subtitle}</p>}
           {!subtitle && <div className="mb-5" />}

@@ -317,7 +317,7 @@ export default function Retrospective({ open, onClose }) {
 
   return (
     // z-[60]: acima do PendingReviewModal (z-50), senão os dois brigam pela tela
-    <div className="fixed inset-0 z-[60] bg-[#0a1628] flex flex-col">
+    <div className="fixed inset-0 z-[60] bg-background flex flex-col">
 
       {/* Barra superior */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-white/10 shrink-0">
@@ -360,7 +360,7 @@ export default function Retrospective({ open, onClose }) {
 
             <div className="flex gap-2 justify-center mb-7">
               <select value={year} onChange={e => setYear(Number(e.target.value))}
-                className="bg-[#0a1628] border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-blue-500">
+                className="bg-background border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-blue-500">
                 {(years.length ? years : [now.getFullYear()]).map(y => (
                   <option key={y} value={y}>{y}</option>
                 ))}
@@ -377,7 +377,7 @@ export default function Retrospective({ open, onClose }) {
               )}
               {mode === 'month' && (
                 <select value={month} onChange={e => setMonth(Number(e.target.value))}
-                  className="bg-[#0a1628] border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-blue-500">
+                  className="bg-background border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-blue-500">
                   {MONTH_LABELS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
                 </select>
               )}
@@ -399,7 +399,7 @@ export default function Retrospective({ open, onClose }) {
           <p className="text-slate-300 mb-2">
             Nenhum voo registrado em <strong className="text-white">{periodLabel}</strong>.
           </p>
-          <p className="text-slate-500 text-sm mb-6">Escolha outro período para ver sua retrospectiva.</p>
+          <p className="text-muted-dim text-sm mb-6">Escolha outro período para ver sua retrospectiva.</p>
           <button onClick={reset}
             className="inline-flex items-center gap-2 bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 px-4 py-2 rounded-lg text-sm transition-colors">
             <ChevronLeft size={16} /> Escolher período
@@ -418,7 +418,7 @@ export default function Retrospective({ open, onClose }) {
           </div>
 
           {/* Contadores */}
-          <div className="absolute top-3 left-3 right-3 bg-[#0c1f3d]/90 backdrop-blur
+          <div className="absolute top-3 left-3 right-3 bg-surface/90 backdrop-blur
                           border border-white/10 rounded-xl px-4 py-3
                           flex flex-wrap items-center gap-x-6 gap-y-3 pointer-events-none">
             <Counter icon={Plane} label="Voos" value={counters.voos} />
@@ -435,29 +435,29 @@ export default function Retrospective({ open, onClose }) {
           {/* Painel do slide */}
           {slide > MAP && (
             <div className="absolute inset-x-3 bottom-20 md:inset-x-auto md:left-1/2 md:-translate-x-1/2 md:w-[520px]
-                            bg-[#0c1f3d]/95 backdrop-blur border border-white/10 rounded-2xl p-6 shadow-2xl">
+                            bg-surface/95 backdrop-blur border border-white/10 rounded-2xl p-6 shadow-2xl">
               {slide === HIGHLIGHTS && (
                 <>
                   <h3 className="text-sm font-semibold text-slate-300 uppercase tracking-wider mb-4">Destaques</h3>
                   <div className="space-y-4">
                     <div>
-                      <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Voo mais longo</p>
+                      <p className="text-xs text-muted-dim uppercase tracking-wider mb-1">Voo mais longo</p>
                       {summary.longest_flight ? (
                         <p className="text-white font-bold text-lg">
                           {summary.longest_flight.route}
                           <span className="text-blue-300 font-mono ml-2">{hoursToHHMM(summary.longest_flight.hours)}</span>
-                          <span className="text-slate-500 text-sm ml-2">{summary.longest_flight.date}</span>
+                          <span className="text-muted-dim text-sm ml-2">{summary.longest_flight.date}</span>
                         </p>
-                      ) : <p className="text-slate-500 text-sm">—</p>}
+                      ) : <p className="text-muted-dim text-sm">—</p>}
                     </div>
                     <div>
-                      <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Rota mais frequente</p>
+                      <p className="text-xs text-muted-dim uppercase tracking-wider mb-1">Rota mais frequente</p>
                       {summary.top_route ? (
                         <p className="text-white font-bold text-lg">
                           {summary.top_route.route}
                           <span className="text-blue-300 ml-2">{summary.top_route.count}x</span>
                         </p>
-                      ) : <p className="text-slate-500 text-sm">—</p>}
+                      ) : <p className="text-muted-dim text-sm">—</p>}
                     </div>
                   </div>
                 </>
@@ -471,18 +471,18 @@ export default function Retrospective({ open, onClose }) {
                       <div className="p-2 rounded-lg bg-amber-500/10 text-amber-400"><MapPin size={18} /></div>
                       <div>
                         <p className="text-2xl font-bold text-white">{airports.length}</p>
-                        <p className="text-xs text-slate-500">aeroportos</p>
+                        <p className="text-xs text-muted-dim">aeroportos</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
                       <div className="p-2 rounded-lg bg-blue-500/10 text-blue-400"><Plane size={18} /></div>
                       <div>
                         <p className="text-2xl font-bold text-white">{aircraftCount}</p>
-                        <p className="text-xs text-slate-500">aeronaves</p>
+                        <p className="text-xs text-muted-dim">aeronaves</p>
                       </div>
                     </div>
                   </div>
-                  <p className="text-xs text-slate-500 mt-4">
+                  <p className="text-xs text-muted-dim mt-4">
                     {`${counters.nm.toLocaleString('pt-BR')} NM percorridas em ${minutesToHHMM(counters.minutos)} de voo.`}
                   </p>
                 </>
@@ -497,7 +497,7 @@ export default function Retrospective({ open, onClose }) {
                     {`${total} voos · ${minutesToHHMM(counters.minutos)} · ${counters.nm.toLocaleString('pt-BR')} NM`}
                   </p>
                   {mode === 'month' && (
-                    <p className="text-xs text-slate-500 mb-4">
+                    <p className="text-xs text-muted-dim mb-4">
                       A retrospectiva de mês considera só os voos registrados — horas anteriores
                       são lançadas por ano.
                     </p>
@@ -520,7 +520,7 @@ export default function Retrospective({ open, onClose }) {
                               ? 'Preparando o mapa...'
                               : `Gerando vídeo... ${Math.round(videoProgress * 100)}%`}
                             {videoStage === 'encoding' && videoKind === 'mediarecorder' && (
-                              <span className="block text-slate-500 mt-1">
+                              <span className="block text-muted-dim mt-1">
                                 Neste aparelho a gravação roda em tempo real — leva ~20s.
                               </span>
                             )}
@@ -546,7 +546,7 @@ export default function Retrospective({ open, onClose }) {
                               <Download size={15} /> Baixar ({(videoFile.size / 1048576).toFixed(1)} MB)
                             </button>
                           </div>
-                          <p className="text-xs text-slate-500 leading-relaxed">
+                          <p className="text-xs text-muted-dim leading-relaxed">
                             No WhatsApp o vídeo aparece direto na lista de compartilhamento. Para o
                             Stories, baixe e escolha o vídeo dentro do Instagram.
                           </p>
@@ -582,7 +582,7 @@ export default function Retrospective({ open, onClose }) {
           )}
 
           {/* Controles */}
-          <div className="absolute bottom-0 inset-x-0 px-4 py-3 bg-[#0a1628]/90 backdrop-blur border-t border-white/10">
+          <div className="absolute bottom-0 inset-x-0 px-4 py-3 bg-background/90 backdrop-blur border-t border-white/10">
             {slide === MAP && (
               <div className="h-1 rounded-full bg-white/10 mb-3 overflow-hidden">
                 <div className="h-full bg-blue-500 transition-[width] duration-200" style={{ width: `${progress}%` }} />

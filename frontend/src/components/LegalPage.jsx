@@ -21,15 +21,15 @@ export default function LegalPage({ title, updated, children }) {
   }
 
   return (
-    <div className="min-h-screen bg-[#0a1628] text-slate-300">
+    <div className="min-h-screen bg-background text-slate-300">
       <div className="max-w-3xl mx-auto px-5 py-10">
         <button onClick={handleBack} className="inline-flex items-center gap-2 text-sm text-blue-400 hover:text-blue-300 mb-8">
           <ArrowLeft size={16} /> {temHistorico ? 'Voltar' : 'Ir para o início'}
         </button>
         <h1 className="text-2xl font-bold text-white mb-1">{title}</h1>
-        {updated && <p className="text-xs text-slate-500 mb-8">Última atualização: {updated}</p>}
+        {updated && <p className="text-xs text-muted-dim mb-8">Última atualização: {updated}</p>}
         <div className="space-y-6 text-sm leading-relaxed">{children}</div>
-        <div className="mt-12 pt-6 border-t border-white/5 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-600">
+        <div className="mt-12 pt-6 border-t border-white/5 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-dim">
           <span>FlightLog v{APP_VERSION}</span>
           <Link to="/termos" className="hover:text-slate-400">Termos de Uso</Link>
           <Link to="/privacidade" className="hover:text-slate-400">Política de Privacidade</Link>

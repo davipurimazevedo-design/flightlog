@@ -11,7 +11,7 @@ import { APP_VERSION } from '../version'
 // ── Card de seção ────────────────────────────────────────────────────────────
 function SectionCard({ icon: Icon, title, children }) {
   return (
-    <div className="bg-[#0c1f3d] border border-white/10 rounded-xl p-6">
+    <div className="bg-surface border border-white/10 rounded-xl p-6">
       <div className="flex items-center gap-2 mb-5">
         <Icon size={18} className="text-blue-400" />
         <h2 className="text-sm font-semibold text-slate-300 uppercase tracking-wider">{title}</h2>
@@ -24,7 +24,7 @@ function SectionCard({ icon: Icon, title, children }) {
 function Row({ label, value }) {
   return (
     <div className="flex items-center justify-between py-2 border-b border-white/5 last:border-0">
-      <span className="text-sm text-slate-500">{label}</span>
+      <span className="text-sm text-muted-dim">{label}</span>
       <span className="text-sm text-slate-300 font-mono">{value}</span>
     </div>
   )
@@ -135,7 +135,7 @@ export default function Settings() {
     }
   }
 
-  const inputCls = "bg-[#0a1628] border border-white/10 rounded-lg px-2 py-2 text-white text-sm font-mono focus:outline-none focus:border-blue-500 text-center"
+  const inputCls = "bg-background border border-white/10 rounded-lg px-2 py-2 text-white text-sm font-mono focus:outline-none focus:border-blue-500 text-center"
 
   return (
     <div className="p-4 md:p-8 space-y-6 max-w-2xl">
@@ -148,14 +148,14 @@ export default function Settings() {
       {authEnabled && profile && (
         <SectionCard icon={User} title="Conta">
           <div className="mb-5">
-            <label className="text-xs text-slate-500 block mb-1.5">Nome</label>
+            <label className="text-xs text-muted-dim block mb-1.5">Nome</label>
             <div className="flex gap-2">
               <input
                 type="text"
                 value={name}
                 onChange={e => setName(e.target.value)}
                 placeholder="Seu nome"
-                className="flex-1 bg-[#0a1628] border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-blue-500"
+                className="flex-1 bg-background border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-blue-500"
               />
               <button
                 onClick={saveName}
@@ -184,14 +184,14 @@ export default function Settings() {
       {/* ── Meu logbook (horas anteriores por ano) ─────────────────────── */}
       {authEnabled && profile && (
         <SectionCard icon={BookMarked} title="Horas anteriores (por ano)">
-          <p className="text-xs text-slate-500 mb-4 leading-relaxed">
+          <p className="text-xs text-muted-dim mb-4 leading-relaxed">
             Lance suas horas de logbooks antigos, ano a ano. Elas somam ao total do Dashboard
             e aparecem no gráfico <strong className="text-slate-400">Horas por Ano</strong> das Estatísticas.
           </p>
 
           {rows.length > 0 && (
             <div className="space-y-2 mb-3">
-              <div className="grid grid-cols-[1fr_1fr_1fr_auto] gap-2 text-[10px] text-slate-500 uppercase tracking-wide px-1">
+              <div className="grid grid-cols-[1fr_1fr_1fr_auto] gap-2 text-[10px] text-muted-dim uppercase tracking-wide px-1">
                 <span>Ano</span><span className="text-center">Horas</span><span className="text-center">Min</span><span />
               </div>
               {rows.map((r, i) => (
@@ -205,7 +205,7 @@ export default function Settings() {
                   <input type="number" min="0" max="59" inputMode="numeric"
                     value={r.m} onChange={e => setField(i, 'm', e.target.value)}
                     className={inputCls} />
-                  <button onClick={() => removeRow(i)} className="p-2 text-slate-500 hover:text-red-400 transition-colors">
+                  <button onClick={() => removeRow(i)} className="p-2 text-muted-dim hover:text-red-400 transition-colors">
                     <Trash2 size={15} />
                   </button>
                 </div>
@@ -218,7 +218,7 @@ export default function Settings() {
               className="flex items-center gap-2 text-sm text-blue-400 hover:text-blue-300 transition-colors">
               <Plus size={15} /> Adicionar ano
             </button>
-            <span className="text-xs text-slate-500 font-mono">
+            <span className="text-xs text-muted-dim font-mono">
               Total: <span className="text-slate-300">{minutesToHHMM(totalDecimal * 60)}</span>
             </span>
           </div>
@@ -236,7 +236,7 @@ export default function Settings() {
       {/* ── Privacidade & Dados (LGPD) ─────────────────────────────────── */}
       {authEnabled && profile && (
         <SectionCard icon={ShieldCheck} title="Privacidade & Dados">
-          <p className="text-xs text-slate-500 mb-4 leading-relaxed">
+          <p className="text-xs text-muted-dim mb-4 leading-relaxed">
             Seus dados são seus. Baixe uma cópia completa quando quiser ou apague sua conta em definitivo.
           </p>
 
@@ -264,7 +264,7 @@ export default function Settings() {
             >
               <Trash2 size={15} /> {deleting ? 'Excluindo...' : 'Excluir minha conta'}
             </button>
-            <p className="text-xs text-slate-600 mt-2 leading-relaxed">
+            <p className="text-xs text-muted-dim mt-2 leading-relaxed">
               Remove permanentemente sua conta, aeronaves e voos. Esta ação não pode ser desfeita.
             </p>
           </div>
