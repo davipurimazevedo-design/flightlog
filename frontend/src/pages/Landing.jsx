@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom'
 import {
-  Plane, Clock, BookOpen, Upload, Map, BarChart2, CloudOff, Search,
+  Clock, BookOpen, Upload, Map, BarChart2, CloudOff, Search,
 } from 'lucide-react'
+import Marca from '../components/Marca'
 import { APP_VERSION } from '../version'
 
 /**
@@ -53,18 +54,6 @@ const RECURSOS = [
   },
 ]
 
-function Marca({ tamanho = 26 }) {
-  return (
-    <div className="flex items-center gap-2">
-      <Plane className="text-blue-400" size={tamanho} />
-      <div className="flex flex-col items-end">
-        <span className="text-white font-bold text-2xl tracking-wide leading-none">FlightLog</span>
-        <span className="text-xs font-semibold text-amber-400 leading-none mt-0.5">Brasil</span>
-      </div>
-    </div>
-  )
-}
-
 function BotaoPrimario({ to, children }) {
   return (
     <Link
@@ -96,7 +85,7 @@ export default function Landing() {
       {/* Topo */}
       <header className="border-b border-white/5">
         <div className="max-w-5xl mx-auto px-5 py-4 flex items-center justify-between gap-4">
-          <Marca tamanho={24} />
+          <Marca tamanho="medio" />
           <div className="flex items-center gap-3">
             <Link to="/login" className="text-sm text-slate-400 hover:text-white transition-colors">
               Entrar

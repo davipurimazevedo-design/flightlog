@@ -1,16 +1,51 @@
-import { Plane } from 'lucide-react'
+import { Check } from 'lucide-react'
+import Marca from './Marca'
 
-/** Card centralizado usado nas telas de login/cadastro/senha. */
+/*
+ * Três linhas sobre o app, mostradas ao lado do formulário em tela larga.
+ * São as mesmas promessas da landing, encurtadas: quem chega por um link
+ * direto de /login nunca passou pela landing e merece saber onde está.
+ */
+const PROMESSAS = [
+  'Registre voos e acompanhe suas horas',
+  'Importe o histórico que você já tem em planilha',
+  'Veja suas rotas no mapa, com ou sem internet',
+]
+
+/** Card usado nas telas de login/cadastro/senha. */
 export default function AuthShell({ title, subtitle, children, footer }) {
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#060f1e] p-4">
-      <div className="w-full max-w-sm">
-        <div className="flex items-center justify-center gap-2 mb-6">
-          <Plane className="text-blue-400" size={26} />
-          <div className="flex flex-col items-end">
-            <span className="text-white font-bold text-2xl tracking-wide leading-none">FlightLog</span>
-            <span className="text-xs font-semibold text-amber-400 leading-none mt-0.5">Brasil</span>
-          </div>
+      {/*
+        Em tela larga vira duas colunas: a apresentação à esquerda, o formulário
+        à direita. Abaixo de 1024px a coluna da esquerda some por completo e o
+        layout volta a ser exatamente o de antes — num celular ela só empurraria
+        os campos para fora da primeira dobra.
+      */}
+      <div className="w-full max-w-sm lg:max-w-4xl lg:grid lg:grid-cols-2 lg:gap-14 lg:items-center">
+        <div className="hidden lg:block">
+          <Marca tamanho="grande" />
+          <h2 className="mt-7 text-3xl font-bold text-white tracking-tight leading-tight">
+            Seu diário de bordo, organizado.
+          </h2>
+          <ul className="mt-6 space-y-3">
+            {PROMESSAS.map((linha) => (
+              <li key={linha} className="flex items-start gap-2.5 text-sm text-slate-400">
+                <Check size={16} className="text-blue-400 shrink-0 mt-0.5" />
+                {linha}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-7 text-xs text-slate-600 max-w-sm">
+            Ferramenta de apoio. Não substitui o diário de bordo oficial nem
+            documentação exigida pela ANAC ou pelo DECEA.
+          </p>
+        </div>
+
+      <div className="w-full max-w-sm mx-auto lg:max-w-none">
+        {/* O logo acompanha o formulário só quando não há a coluna da esquerda. */}
+        <div className="flex justify-center mb-6 lg:hidden">
+          <Marca tamanho="medio" />
         </div>
 
         <div className="bg-[#0c1f3d] border border-white/10 rounded-xl shadow-2xl p-7">
@@ -21,6 +56,7 @@ export default function AuthShell({ title, subtitle, children, footer }) {
         </div>
 
         {footer && <div className="text-center text-sm text-slate-400 mt-5">{footer}</div>}
+      </div>
       </div>
     </div>
   )

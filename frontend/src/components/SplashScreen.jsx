@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { APP_VERSION } from '../version'
+import Marca from './Marca'
 
 /**
  * Splash de carregamento — herdada do app desktop (Electron).
@@ -55,10 +56,7 @@ export default function SplashScreen() {
 
         {/* Marca */}
         <div className="mb-6 flex flex-col items-center">
-          <div className="flex flex-col items-end">
-            <div className="text-[26px] font-bold text-white tracking-wide leading-tight">FlightLog</div>
-            <div className="text-[13px] font-semibold text-amber-400 leading-none -mt-0.5">Brasil</div>
-          </div>
+          <Marca tamanho="grande" comIcone={false} />
           <div className="mt-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-blue-500">
             Diário de Bordo Digital
           </div>

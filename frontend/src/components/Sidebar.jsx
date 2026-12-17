@@ -1,5 +1,6 @@
 import { Link, NavLink } from 'react-router-dom'
 import { LayoutDashboard, BookOpen, Map, Plane, PlusCircle, BarChart2, Settings, Shield, LogOut } from 'lucide-react'
+import Marca from './Marca'
 import { useAuth } from '../context/AuthContext'
 import { APP_VERSION } from '../version'
 import { greeting } from '../lib/utils'
@@ -29,12 +30,10 @@ export default function Sidebar() {
   return (
     <aside className="hidden md:flex w-56 h-screen sticky top-0 bg-[#0c1f3d] border-r border-white/10 flex-col py-6 px-3 shrink-0 overflow-y-auto">
       <NavLink to="/" end className="px-3 mb-8 flex items-center gap-2 group" title="Ir para o Dashboard">
-        <Plane className="text-blue-400 group-hover:text-blue-300 transition-colors" size={22} />
-        <div className="flex flex-col items-end">
-          <span className="text-white font-bold text-lg tracking-wide leading-tight">FlightLog</span>
-          <span className="text-[9px] font-semibold text-amber-400 leading-tight -mt-0.5">Brasil</span>
-          <span className="text-[11px] text-slate-500 font-mono leading-tight">v{APP_VERSION}</span>
-        </div>
+        <Marca tamanho="pequeno" />
+        <span className="text-[11px] text-slate-500 font-mono leading-none self-end mb-0.5">
+          v{APP_VERSION}
+        </span>
       </NavLink>
 
       <nav className="flex flex-col gap-1 flex-1">
