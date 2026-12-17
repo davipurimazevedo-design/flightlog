@@ -16,7 +16,9 @@ const STATUS_BADGE = {
 
 function IconBtn({ onClick, title, color = 'text-slate-400', children }) {
   return (
-    <button onClick={onClick} title={title}
+    // title dá a dica no mouse; aria-label dá o nome para leitor de tela, que
+    // nem sempre anuncia title. Sem um dos dois, o botão é "botão" e nada mais.
+    <button onClick={onClick} title={title} aria-label={title}
       className={`p-1.5 rounded-lg ${color} hover:bg-white/10 transition-colors`}>
       {children}
     </button>

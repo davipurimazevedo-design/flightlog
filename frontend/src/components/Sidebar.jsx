@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
 import { LayoutDashboard, BookOpen, Map, Plane, PlusCircle, BarChart2, Settings, Shield, LogOut } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { APP_VERSION } from '../version'
@@ -72,6 +72,16 @@ export default function Sidebar() {
           <div>Criado por Davi Purim</div>
         </div>
       )}
+
+      {/* Rodapé legal — fora do ternário de propósito: vale logado e deslogado.
+          Antes Termos e Privacidade só eram alcançáveis pelo Cadastro e por
+          Configurações, então quem já usava o app não tinha como reler o que
+          aceitou sem sair procurando. */}
+      <div className="px-3 mt-3 flex flex-wrap items-center gap-x-2 text-[11px] text-slate-600">
+        <Link to="/termos" className="hover:text-slate-400">Termos</Link>
+        <span className="text-slate-700">·</span>
+        <Link to="/privacidade" className="hover:text-slate-400">Privacidade</Link>
+      </div>
     </aside>
   )
 }

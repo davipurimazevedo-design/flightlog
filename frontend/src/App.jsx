@@ -16,6 +16,7 @@ import ErrorBoundary from './components/ErrorBoundary'
 import BottomNav from './components/BottomNav'
 import PendingReviewModal from './components/PendingReviewModal'
 import { Protected, RequireAdmin } from './components/ProtectedRoute'
+import { useDocumentTitle } from './hooks/useDocumentTitle'
 import { usePendingFlights } from './hooks/usePendingFlights'
 import { useToast } from './components/Toast'
 import { markReviewed } from './api'
@@ -84,6 +85,10 @@ function AppShell() {
 }
 
 export default function App() {
+  // Um único ponto cuidando do título da aba: fica fora das telas, então
+  // nenhuma pode esquecer de setar o seu.
+  useDocumentTitle()
+
   return (
     <Routes>
       {/* Rotas públicas de autenticação */}

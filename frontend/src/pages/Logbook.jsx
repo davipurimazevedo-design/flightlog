@@ -263,6 +263,9 @@ export default function Logbook() {
     URL.revokeObjectURL(url)
   }
 
+  // Qual voo está em confirmação — a mensagem precisa nomear o que some.
+  const confirmVoo = flights.find(f => f.id === confirmId)
+
   // ── Ações ──────────────────────────────────────────────────────────────────
   const handleDelete = async () => {
     await deleteFlight(confirmId)
@@ -510,12 +513,16 @@ export default function Logbook() {
                       <div className="flex gap-2">
                         <button
                           onClick={() => navigate(`/edit-flight/${f.id}`)}
+                          title={`Editar ${f.origin_icao} → ${f.destination_icao}`}
+                          aria-label={`Editar o voo ${f.origin_icao} para ${f.destination_icao} de ${fmtDateBR(f.date)}`}
                           className="text-slate-400 hover:text-blue-400 transition-colors"
                         >
                           <Pencil size={14} />
                         </button>
                         <button
                           onClick={() => setConfirmId(f.id)}
+                          title={`Excluir ${f.origin_icao} → ${f.destination_icao}`}
+                          aria-label={`Excluir o voo ${f.origin_icao} para ${f.destination_icao} de ${fmtDateBR(f.date)}`}
                           className="text-slate-400 hover:text-red-400 transition-colors"
                         >
                           <Trash2 size={14} />
@@ -546,7 +553,9 @@ export default function Logbook() {
       <ConfirmModal
         open={confirmId !== null}
         title="Excluir voo"
-        message="Esta ação não pode ser desfeita. Deseja continuar?"
+        message={confirmVoo
+          ? `Excluir o voo ${confirmVoo.origin_icao} → ${confirmVoo.destination_icao} de ${fmtDateBR(confirmVoo.date)}? Esta ação não pode ser desfeita.`
+          : 'Esta ação não pode ser desfeita. Deseja continuar?'}
         onConfirm={handleDelete}
         onCancel={() => setConfirmId(null)}
       />

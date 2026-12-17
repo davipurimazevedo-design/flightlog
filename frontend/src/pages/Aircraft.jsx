@@ -5,6 +5,7 @@ import { useToast } from '../components/Toast'
 import ConfirmModal from '../components/ConfirmModal'
 import { useCachedQuery, invalidateCache } from '../hooks/useCachedQuery'
 import { Skeleton } from '../components/Skeleton'
+import { aircraftLabel } from '../lib/utils'
 
 export default function Aircraft() {
   const [form, setForm] = useState({ registration: '', model: '' })
@@ -25,6 +26,9 @@ export default function Aircraft() {
 
   // Depois de gravar ou apagar, o cache fica velho: descarta e busca de novo,
   // senão a próxima tela mostraria a lista anterior.
+  // Qual aeronave está sendo confirmada — a mensagem precisa dizer o que some.
+  const confirmAeronave = list.find(a => a.id === confirmId)
+
   const recarregar = () => {
     invalidateCache('aircraft')
     return refetch().catch(() => {})
@@ -133,7 +137,12 @@ export default function Aircraft() {
                   <p className="font-mono font-bold text-white truncate">{a.registration}</p>
                   <p className="text-slate-400 text-sm truncate">{a.model}</p>
                 </div>
-                <button onClick={() => setConfirmId(a.id)} className="text-slate-600 hover:text-red-400 transition-colors">
+                <button
+                  onClick={() => setConfirmId(a.id)}
+                  title={`Excluir ${aircraftLabel(a)}`}
+                  aria-label={`Excluir a aeronave ${aircraftLabel(a)}`}
+                  className="text-slate-600 hover:text-red-400 transition-colors"
+                >
                   <Trash2 size={15} />
                 </button>
               </div>
@@ -151,7 +160,9 @@ export default function Aircraft() {
       <ConfirmModal
         open={confirmId !== null}
         title="Excluir aeronave"
-        message="Excluir esta aeronave? Só é possível se ela não tiver voos registrados — caso contrário, exclua ou reatribua os voos antes."
+        message={confirmAeronave
+          ? `Excluir a aeronave ${aircraftLabel(confirmAeronave)}? Só é possível se ela não tiver voos registrados — caso contrário, exclua ou reatribua os voos antes.`
+          : ''}
         onConfirm={handleDelete}
         onCancel={() => setConfirmId(null)}
       />
