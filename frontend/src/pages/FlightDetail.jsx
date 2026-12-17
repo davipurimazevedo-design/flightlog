@@ -32,6 +32,29 @@ function InfoCard({ icon: Icon, label, value, sub, color = 'blue' }) {
   )
 }
 
+/**
+ * Zoom que enquadra os dois aeroportos — equivalente a um "fit bounds" com a
+ * API atual do <Map>, que aceita center e zoom, mas não bounds.
+ *
+ * A cada nível de zoom a escala dobra, e no zoom 0 cabem 360° de longitude;
+ * daí o log2. A longitude é corrigida pelo cosseno da latitude porque, em
+ * Mercator, um grau de longitude ocupa menos tela longe do equador.
+ */
+export function zoomQueEnquadra(a, b) {
+  const spanLat = Math.abs(a.latitude - b.latitude)
+  const latMedia = (((a.latitude + b.latitude) / 2) * Math.PI) / 180
+  const spanLon = Math.abs(a.longitude - b.longitude) * Math.cos(latMedia)
+
+  // O piso de 0,05° evita zoom infinito quando origem e destino são o mesmo
+  // aeroporto (volta ao ponto de partida é comum em voo de instrução).
+  const span = Math.max(spanLat, spanLon, 0.05)
+
+  // O -0,8 deixa uma folga nas bordas para os marcadores e seus rótulos não
+  // encostarem no limite do quadro.
+  const zoom = Math.log2(360 / span) - 0.8
+  return Math.min(9, Math.max(2.5, zoom))
+}
+
 export default function FlightDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -104,11 +127,12 @@ export default function FlightDetail() {
     ? [(origin.longitude + dest.longitude) / 2, (origin.latitude + dest.latitude) / 2]
     : [-47.9, -15.8]
 
-  // Zoom adaptado à distância
-  const mapZoom = hasMap ? 4 : 3.5
+  // Zoom que enquadra os dois aeroportos. Antes era fixo em 4, o que deixava
+  // a perna curta perdida num mapa do Brasil inteiro.
+  const mapZoom = hasMap ? zoomQueEnquadra(origin, dest) : 3.5
 
   return (
-    <div className="p-4 md:p-8 space-y-6 max-w-4xl">
+    <div className="p-4 md:p-8 space-y-6">
 
       {/* Botão voltar */}
       <button
@@ -180,114 +204,120 @@ export default function FlightDetail() {
         </div>
       </div>
 
-      {/* Cards de informação */}
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-        <InfoCard
-          icon={Calendar}
-          label="Data"
-          value={dateStr}
-          color="slate"
-        />
-        <InfoCard
-          icon={Clock}
-          label="Decolagem (UTC)"
-          value={`${depZ}Z`}
-          sub={origin?.city || ''}
-          color="blue"
-        />
-        <InfoCard
-          icon={Clock}
-          label="Pouso (UTC)"
-          value={`${arrZ}Z`}
-          sub={dest?.city || ''}
-          color="green"
-        />
-        <InfoCard
-          icon={Clock}
-          label="Tempo de Voo"
-          value={toHHMM(diffMin)}
-          color="purple"
-        />
-        <InfoCard
-          icon={Plane}
-          label="Aeronave"
-          value={aircraftLabel(flight.aircraft)}
-          color="amber"
-        />
-        <InfoCard
-          icon={MapPin}
-          label="Rota"
-          value={`${flight.origin_icao} → ${flight.destination_icao}`}
-          sub={hasMap ? `${calcDistNm(origin, dest).toLocaleString('pt-BR')} NM (aprox.)` : ''}
-          color="slate"
-        />
+      {/* Duas colunas em tela larga: a página era uma coluna estreita com
+          metade da tela vazia à direita. Em telas menores volta a empilhar. */}
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-6 items-start">
+        <div className="space-y-6">
+        {/* Cards de informação */}
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+          <InfoCard
+            icon={Calendar}
+            label="Data"
+            value={dateStr}
+            color="slate"
+          />
+          <InfoCard
+            icon={Clock}
+            label="Decolagem (UTC)"
+            value={`${depZ}Z`}
+            sub={origin?.city || ''}
+            color="blue"
+          />
+          <InfoCard
+            icon={Clock}
+            label="Pouso (UTC)"
+            value={`${arrZ}Z`}
+            sub={dest?.city || ''}
+            color="green"
+          />
+          <InfoCard
+            icon={Clock}
+            label="Tempo de Voo"
+            value={toHHMM(diffMin)}
+            color="purple"
+          />
+          <InfoCard
+            icon={Plane}
+            label="Aeronave"
+            value={aircraftLabel(flight.aircraft)}
+            color="amber"
+          />
+          <InfoCard
+            icon={MapPin}
+            label="Rota"
+            value={`${flight.origin_icao} → ${flight.destination_icao}`}
+            sub={hasMap ? `${calcDistNm(origin, dest).toLocaleString('pt-BR')} NM (aprox.)` : ''}
+            color="slate"
+          />
+        </div>
+
+        {/* Observações */}
+        {flight.remarks && (
+          <div className="bg-[#0c1f3d] border border-white/10 rounded-xl p-5">
+            <div className="flex items-center gap-2 mb-3">
+              <FileText size={14} className="text-slate-400" />
+              <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Observações</h3>
+            </div>
+            <p className="text-slate-300 text-sm leading-relaxed">{flight.remarks}</p>
+          </div>
+        )}
+        </div>
+
+        {/* Mini-mapa */}
+        {hasMap && (
+          <div className="bg-[#0c1f3d] border border-white/10 rounded-xl overflow-hidden">
+            <div className="px-5 py-3 border-b border-white/10">
+              <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Rota no Mapa</h3>
+            </div>
+            <div className="h-[320px] xl:h-[460px]">
+              <Map theme="dark" center={mapCenter} zoom={mapZoom} className="h-full w-full">
+                <MapControls position="top-right" showZoom showCompass />
+
+                {/* Linha da rota */}
+                <MapRoute
+                  coordinates={[
+                    [origin.longitude, origin.latitude],
+                    [dest.longitude, dest.latitude],
+                  ]}
+                  color="#3b82f6"
+                  width={2.5}
+                  opacity={0.9}
+                />
+
+                {/* Marcador origem */}
+                <MapMarker longitude={origin.longitude} latitude={origin.latitude}>
+                  <MarkerContent>
+                    <div className="size-2.5 rounded-full bg-green-400 ring-2 ring-green-400/30" />
+                  </MarkerContent>
+                  <MarkerTooltip>
+                    <span className="font-mono font-bold">{origin.icao}</span>
+                    <br />
+                    <span className="text-[10px] opacity-80">{origin.name}</span>
+                  </MarkerTooltip>
+                  <MarkerLabel position="bottom">
+                    <span className="font-mono text-[9px] text-green-300 bg-black/70 px-1 rounded">{origin.icao}</span>
+                  </MarkerLabel>
+                </MapMarker>
+
+                {/* Marcador destino */}
+                <MapMarker longitude={dest.longitude} latitude={dest.latitude}>
+                  <MarkerContent>
+                    <div className="size-2.5 rounded-full bg-red-400 ring-2 ring-red-400/30" />
+                  </MarkerContent>
+                  <MarkerTooltip>
+                    <span className="font-mono font-bold">{dest.icao}</span>
+                    <br />
+                    <span className="text-[10px] opacity-80">{dest.name}</span>
+                  </MarkerTooltip>
+                  <MarkerLabel position="bottom">
+                    <span className="font-mono text-[9px] text-red-300 bg-black/70 px-1 rounded">{dest.icao}</span>
+                  </MarkerLabel>
+                </MapMarker>
+              </Map>
+            </div>
+          </div>
+        )}
       </div>
-
-      {/* Observações */}
-      {flight.remarks && (
-        <div className="bg-[#0c1f3d] border border-white/10 rounded-xl p-5">
-          <div className="flex items-center gap-2 mb-3">
-            <FileText size={14} className="text-slate-400" />
-            <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Observações</h3>
-          </div>
-          <p className="text-slate-300 text-sm leading-relaxed">{flight.remarks}</p>
-        </div>
-      )}
-
-      {/* Mini-mapa */}
-      {hasMap && (
-        <div className="bg-[#0c1f3d] border border-white/10 rounded-xl overflow-hidden">
-          <div className="px-5 py-3 border-b border-white/10">
-            <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Rota no Mapa</h3>
-          </div>
-          <div style={{ height: 320 }}>
-            <Map theme="dark" center={mapCenter} zoom={mapZoom} className="h-full w-full">
-              <MapControls position="top-right" showZoom showCompass />
-
-              {/* Linha da rota */}
-              <MapRoute
-                coordinates={[
-                  [origin.longitude, origin.latitude],
-                  [dest.longitude, dest.latitude],
-                ]}
-                color="#3b82f6"
-                width={2.5}
-                opacity={0.9}
-              />
-
-              {/* Marcador origem */}
-              <MapMarker longitude={origin.longitude} latitude={origin.latitude}>
-                <MarkerContent>
-                  <div className="size-2.5 rounded-full bg-green-400 ring-2 ring-green-400/30" />
-                </MarkerContent>
-                <MarkerTooltip>
-                  <span className="font-mono font-bold">{origin.icao}</span>
-                  <br />
-                  <span className="text-[10px] opacity-80">{origin.name}</span>
-                </MarkerTooltip>
-                <MarkerLabel position="bottom">
-                  <span className="font-mono text-[9px] text-green-300 bg-black/70 px-1 rounded">{origin.icao}</span>
-                </MarkerLabel>
-              </MapMarker>
-
-              {/* Marcador destino */}
-              <MapMarker longitude={dest.longitude} latitude={dest.latitude}>
-                <MarkerContent>
-                  <div className="size-2.5 rounded-full bg-red-400 ring-2 ring-red-400/30" />
-                </MarkerContent>
-                <MarkerTooltip>
-                  <span className="font-mono font-bold">{dest.icao}</span>
-                  <br />
-                  <span className="text-[10px] opacity-80">{dest.name}</span>
-                </MarkerTooltip>
-                <MarkerLabel position="bottom">
-                  <span className="font-mono text-[9px] text-red-300 bg-black/70 px-1 rounded">{dest.icao}</span>
-                </MarkerLabel>
-              </MapMarker>
-            </Map>
-          </div>
-        </div>
-      )}
 
       {/* Modal de confirmação */}
       <ConfirmModal

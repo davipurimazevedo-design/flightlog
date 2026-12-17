@@ -7,10 +7,11 @@ import { __resetCache } from '../../hooks/useCachedQuery'
 vi.mock('../../api', () => ({
   getStats: vi.fn(),
   getFlights: vi.fn(),
+  getDetailedStats: vi.fn(),
 }))
 vi.mock('../../components/Toast', () => ({ useToast: () => () => {} }))
 
-import { getStats, getFlights } from '../../api'
+import { getStats, getFlights, getDetailedStats } from '../../api'
 import Dashboard from '../Dashboard'
 
 const renderDashboard = () =>
@@ -21,6 +22,8 @@ describe('Dashboard — composição das horas', () => {
     __resetCache()
     vi.clearAllMocks()
     getFlights.mockResolvedValue([])
+    // Os resumos são complemento: por padrão vazios, cada teste liga o que precisa.
+    getDetailedStats.mockResolvedValue({ summary: { top_route: null } })
   })
 
   it('explica a soma quando há horas anteriores', async () => {
@@ -86,5 +89,72 @@ describe('Dashboard — composição das horas', () => {
     renderDashboard()
 
     await waitFor(() => expect(screen.getByText('2720 · C-98A')).toBeInTheDocument())
+  })
+})
+
+describe('Dashboard — navegação e resumos', () => {
+  const statsSimples = {
+    total_flights: 1, total_block_hours: 3, logged_block_hours: 3,
+    prior_hours: 0, unique_airports: 2, unique_aircraft: 1,
+  }
+  const voo = {
+    id: 42,
+    date: '2026-06-10T00:00:00Z',
+    origin_icao: 'SBBR',
+    destination_icao: 'SBCY',
+    departure_time: '2026-06-10T18:50:00Z',
+    arrival_time: '2026-06-10T21:50:00Z',
+    aircraft: { registration: '2720', model: 'C-98A' },
+  }
+
+  beforeEach(() => {
+    __resetCache()
+    vi.clearAllMocks()
+    getStats.mockResolvedValue(statsSimples)
+    getFlights.mockResolvedValue([voo])
+    getDetailedStats.mockResolvedValue({ summary: { top_route: null } })
+  })
+
+  it('a linha de Voos Recentes abre o voo, como no Logbook', async () => {
+    renderDashboard()
+
+    const linha = await screen.findByRole('link', { name: /Abrir voo SBBR para SBCY/ })
+    // Acessível pelo teclado também: a linha não é um <a>, então precisa de tabIndex.
+    expect(linha).toHaveAttribute('tabindex', '0')
+  })
+
+  it('mostra as horas do ano, da mesma fonte que Estatísticas', async () => {
+    const ano = new Date().getFullYear()
+    // 54,25 h = 54:15. /flights/hours-by-year devolveria 54,2 (54:12) por
+    // arredondar a uma casa; o cartão usa o resumo, igual a Estatísticas.
+    getDetailedStats.mockResolvedValue({
+      summary: { total_hours: 54.25, prior_hours: 0, top_route: null },
+    })
+
+    renderDashboard()
+
+    expect(await screen.findByText(`Horas em ${ano}`)).toBeInTheDocument()
+    expect(screen.getByText('54:15')).toBeInTheDocument()
+  })
+
+  it('mostra a rota mais frequente do ano', async () => {
+    getDetailedStats.mockResolvedValue({
+      summary: { top_route: { route: 'SBBR → SBSV', count: 7 } },
+    })
+
+    renderDashboard()
+
+    expect(await screen.findByText('SBBR → SBSV')).toBeInTheDocument()
+    expect(screen.getByText('7 voos')).toBeInTheDocument()
+  })
+
+  it('resumo que falha não derruba o Dashboard', async () => {
+    // Os resumos sao complemento: o essencial (stats + voos) tem que aparecer.
+    getDetailedStats.mockRejectedValue(new Error('timeout'))
+
+    renderDashboard()
+
+    expect(await screen.findByText('Voos Recentes')).toBeInTheDocument()
+    expect(screen.queryByText(/Rota Mais Frequente/)).not.toBeInTheDocument()
   })
 })
