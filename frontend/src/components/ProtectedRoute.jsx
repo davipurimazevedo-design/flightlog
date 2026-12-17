@@ -1,11 +1,16 @@
-import { Navigate } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import Landing from '../pages/Landing'
 import PendingApproval from '../pages/PendingApproval'
 import SplashScreen from './SplashScreen'
 import ProfileLoadError from './ProfileLoadError'
 
 /**
  * Portão de acesso ao app. Sem auth (desktop/dev) libera direto.
+ * Visitante sem sessão na RAIZ vê a landing pública; em qualquer outra rota vai
+ * para o login. A decisão mora aqui porque é aqui que já se sabe se há sessão --
+ * uma rota separada para '/' teria de duplicar a espera pela sessão e o
+ * tratamento de perfil, e as duas cópias sairiam de sincronia.
  * Com auth: exige sessão + conta ativa; senão manda pro login ou tela de espera.
  * Enquanto sessão/perfil carregam (inclui o cold start do backend), mostra a splash.
  * Se há sessão mas o perfil falhou ao carregar, oferece "Tentar novamente" em vez
@@ -13,10 +18,14 @@ import ProfileLoadError from './ProfileLoadError'
  */
 export function Protected({ children }) {
   const { authEnabled, loading, session, profile, profileError, refreshProfile } = useAuth()
+  const { pathname } = useLocation()
 
   if (!authEnabled) return children
   if (loading) return <SplashScreen />
-  if (!session) return <Navigate to="/login" replace />
+  if (!session) {
+    if (pathname === '/') return <Landing />
+    return <Navigate to="/login" replace />
+  }
   if (!profile) {
     if (profileError) return <ProfileLoadError onRetry={refreshProfile} />
     return <SplashScreen />

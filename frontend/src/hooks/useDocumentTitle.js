@@ -31,7 +31,18 @@ const TITULOS = {
   '/termos': 'Termos de Uso',
 }
 
-export function tituloDaRota(pathname) {
+/**
+ * @param {string} pathname
+ * @param {{ naRaiz?: string|null }} [opcoes]
+ *   `naRaiz` é o título de '/', que depende de quem está olhando: para quem tem
+ *   sessão é o Dashboard, para o visitante é a landing — e aí a marca sozinha
+ *   diz mais do que "Dashboard", tela que ele nem está vendo. `null` escolhe a
+ *   marca.
+ */
+export function tituloDaRota(pathname, { naRaiz = 'Dashboard' } = {}) {
+  if (pathname === '/') {
+    return naRaiz ? `${naRaiz} · ${SUFIXO}` : `${SUFIXO} Brasil — Diário de Bordo`
+  }
   const fixo = TITULOS[pathname]
   if (fixo) return `${fixo} · ${SUFIXO}`
   if (/^\/flight\/[^/]+$/.test(pathname)) return `Detalhe do voo · ${SUFIXO}`
@@ -40,10 +51,13 @@ export function tituloDaRota(pathname) {
   return `${SUFIXO} Brasil — Diário de Bordo`
 }
 
-/** Mantém document.title em dia com a rota atual. */
-export function useDocumentTitle() {
+/**
+ * Mantém document.title em dia com a rota atual.
+ * @param {{ naRaiz?: string|null }} [opcoes] veja `tituloDaRota`.
+ */
+export function useDocumentTitle({ naRaiz = 'Dashboard' } = {}) {
   const { pathname } = useLocation()
   useEffect(() => {
-    document.title = tituloDaRota(pathname)
-  }, [pathname])
+    document.title = tituloDaRota(pathname, { naRaiz })
+  }, [pathname, naRaiz])
 }

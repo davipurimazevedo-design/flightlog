@@ -18,6 +18,7 @@ import BottomNav from './components/BottomNav'
 import PendingReviewModal from './components/PendingReviewModal'
 import { Protected, RequireAdmin } from './components/ProtectedRoute'
 import { useDocumentTitle } from './hooks/useDocumentTitle'
+import { useAuth } from './context/AuthContext'
 import { usePendingFlights } from './hooks/usePendingFlights'
 import { useToast } from './components/Toast'
 import { markReviewed } from './api'
@@ -90,9 +91,13 @@ function AppShell() {
 }
 
 export default function App() {
+  const { authEnabled, session } = useAuth()
+
   // Um único ponto cuidando do título da aba: fica fora das telas, então
-  // nenhuma pode esquecer de setar o seu.
-  useDocumentTitle()
+  // nenhuma pode esquecer de setar o seu. A raiz é a exceção: ela mostra o
+  // Dashboard para quem entrou e a landing para o visitante.
+  const naRaiz = !authEnabled || session ? 'Dashboard' : null
+  useDocumentTitle({ naRaiz })
 
   return (
     <Routes>

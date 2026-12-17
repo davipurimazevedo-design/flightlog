@@ -29,4 +29,12 @@ describe('tituloDaRota', () => {
   it('não confunde /flight/91 com uma subrota mais profunda', () => {
     expect(tituloDaRota('/flight/91/algo')).toBe('FlightLog Brasil — Diário de Bordo')
   })
+
+  it('a raiz segue quem está olhando', () => {
+    // Visitante vê a landing; chamá-la de "Dashboard" seria nomear uma tela que
+    // ele não está vendo.
+    expect(tituloDaRota('/', { naRaiz: null })).toBe('FlightLog Brasil — Diário de Bordo')
+    expect(tituloDaRota('/', { naRaiz: 'Dashboard' })).toBe('Dashboard · FlightLog')
+    expect(tituloDaRota('/')).toBe('Dashboard · FlightLog')
+  })
 })
