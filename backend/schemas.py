@@ -94,3 +94,18 @@ class Stats(BaseModel):
     prior_hours: float
     unique_airports: int
     unique_aircraft: int
+
+
+class ImportRequest(BaseModel):
+    """Pedido de importação de voos a partir do CSV exportado pelo Logbook."""
+
+    # O conteúdo do arquivo vai como texto: o limite evita que alguém mande um
+    # arquivo de centenas de MB e ocupe a memória do processo inteiro.
+    csv: str = Field(max_length=2_000_000)
+
+    # Padrão é simulação: a tela mostra a prévia antes de qualquer gravação.
+    dry_run: bool = True
+
+    # Cadastra as aeronaves do arquivo que ainda não existem. Desligado por
+    # padrão — criar registro sem o usuário pedir é efeito colateral.
+    criar_aeronaves: bool = False

@@ -3,11 +3,13 @@ from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import func
 from database import get_db
 from models import Flight, Airport, Aircraft, Profile
-from schemas import FlightCreate, FlightOut, Stats
+from schemas import FlightCreate, FlightOut, ImportRequest, Stats
 from auth import require_active
 from typing import Optional
 from datetime import datetime
 from collections import defaultdict
+
+import importer
 import math
 
 router = APIRouter(prefix="/flights", tags=["flights"])
@@ -586,3 +588,133 @@ def delete_flight(flight_id: int, db: Session = Depends(get_db), owner: Profile 
         raise HTTPException(status_code=404, detail="Flight not found")
     db.delete(flight)
     db.commit()
+
+
+@router.post("/import")
+def import_flights(
+    payload: ImportRequest,
+    db: Session = Depends(get_db),
+    owner: Profile | None = Depends(require_active),
+):
+    """Importa voos do CSV que o proprio Logbook exporta.
+
+    Roda em simulacao por padrao (dry_run=True): devolve o veredito de cada
+    linha para a tela montar a previa, sem gravar nada. A tela chama de novo
+    com dry_run=False para confirmar.
+
+    Uma linha ruim nao aborta o lote: cada uma e avaliada por conta propria.
+    """
+    aeronaves_q = db.query(Aircraft)
+    if owner:
+        aeronaves_q = aeronaves_q.filter(Aircraft.owner_id == owner.id)
+    por_matricula = {a.registration.strip().upper(): a.id for a in aeronaves_q.all()}
+
+    # Chaves de duplicata dos voos que ja existem (mesma data, rota e horarios).
+    existentes = {
+        importer._chave_duplicata(f.date, f.origin_icao, f.destination_icao,
+                                  f.departure_time, f.arrival_time)
+        for f in _scope(
+            db.query(Flight.date, Flight.origin_icao, Flight.destination_icao,
+                     Flight.departure_time, Flight.arrival_time),
+            owner,
+        ).all()
+    }
+
+    icaos = {r[0] for r in db.query(Airport.icao).all()}
+
+    resultado = importer.ler_csv(payload.csv, por_matricula, existentes, icaos)
+
+    # Aeronaves do arquivo que ainda nao existem. Em simulacao so informamos;
+    # a tela mostra a lista para o usuario decidir se quer cria-las.
+    ausentes = resultado.aeronaves_ausentes
+
+    if payload.dry_run:
+        return _resposta_import(resultado, ausentes, criara=payload.criar_aeronaves)
+
+    if ausentes and not payload.criar_aeronaves:
+        # Sem aeronave nao da para gravar o voo (aircraft_id e obrigatorio).
+        for linha in resultado.linhas:
+            if linha.status == importer.STATUS_OK and linha.dados["aircraft_id"] is None:
+                linha.status = importer.STATUS_ERRO
+                linha.mensagem = (
+                    f"aeronave {linha.dados['registration']} nao cadastrada "
+                    "(marque a opcao de cadastrar as que faltam)"
+                )
+        return _resposta_import(resultado, ausentes, criara=False)
+
+    criadas = 0
+    if payload.criar_aeronaves and ausentes:
+        # Modelo: o primeiro que aparecer no arquivo para aquela matricula.
+        modelo_por_matricula = {}
+        for linha in resultado.linhas:
+            if linha.status == importer.STATUS_OK and linha.dados["aircraft_id"] is None:
+                mat = linha.dados["registration"]
+                modelo_por_matricula.setdefault(mat, linha.dados["model"])
+
+        for matricula in ausentes:
+            nova = Aircraft(
+                registration=matricula,
+                model=modelo_por_matricula.get(matricula) or "Desconhecido",
+                owner_id=owner.id if owner else None,
+            )
+            db.add(nova)
+            db.flush()           # precisa do id antes de criar os voos
+            por_matricula[matricula] = nova.id
+            criadas += 1
+
+    criados = 0
+    for linha in resultado.linhas:
+        if linha.status != importer.STATUS_OK:
+            continue
+        d = linha.dados
+        aeronave_id = d["aircraft_id"] or por_matricula.get(d["registration"])
+        if aeronave_id is None:
+            linha.status = importer.STATUS_ERRO
+            linha.mensagem = f"aeronave {d['registration']} nao cadastrada"
+            continue
+        db.add(Flight(
+            date=d["date"],
+            origin_icao=d["origin_icao"],
+            destination_icao=d["destination_icao"],
+            aircraft_id=aeronave_id,
+            departure_time=d["departure_time"],
+            arrival_time=d["arrival_time"],
+            source="import",
+            owner_id=owner.id if owner else None,
+        ))
+        criados += 1
+
+    db.commit()
+    resultado.criados = criados
+    resultado.aeronaves_criadas = criadas
+    return _resposta_import(resultado, [], criara=payload.criar_aeronaves)
+
+
+def _resposta_import(resultado, ausentes, criara: bool) -> dict:
+    """Formato unico de resposta, para a previa e a confirmacao."""
+    return {
+        "total": len(resultado.linhas),
+        "validos": resultado.validos,
+        "duplicados": resultado.duplicados,
+        "erros": resultado.erros,
+        "criados": resultado.criados,
+        "aeronaves_criadas": resultado.aeronaves_criadas,
+        "aeronaves_ausentes": ausentes,
+        "criara_aeronaves": criara,
+        "linhas": [
+            {
+                "linha": l.linha,
+                "status": l.status,
+                "mensagem": l.mensagem,
+                "voo": None if not l.dados else {
+                    "date": l.dados["date"].strftime("%d/%m/%Y"),
+                    "origin_icao": l.dados["origin_icao"],
+                    "destination_icao": l.dados["destination_icao"],
+                    "registration": l.dados["registration"],
+                    "departure_time": l.dados["departure_time"].strftime("%H:%M"),
+                    "arrival_time": l.dados["arrival_time"].strftime("%H:%M"),
+                },
+            }
+            for l in resultado.linhas
+        ],
+    }

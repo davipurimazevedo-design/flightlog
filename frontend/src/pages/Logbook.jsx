@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import { getFlights, countFlights, deleteFlight, getAircraft } from '../api'
-import { Trash2, Pencil, ChevronUp, ChevronDown, ChevronsUpDown, Search, X, FileDown, SlidersHorizontal } from 'lucide-react'
+import { Trash2, Pencil, ChevronUp, ChevronDown, ChevronsUpDown, Search, X, FileDown, SlidersHorizontal, Upload } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import logoSrc from '../assets/logo.png'
 import { useDebounce } from '../hooks/useDebounce'
@@ -8,6 +8,7 @@ import { useToast } from '../components/Toast'
 import ConfirmModal from '../components/ConfirmModal'
 import { useCachedQuery, invalidateCache } from '../hooks/useCachedQuery'
 import { LogbookSkeleton } from '../components/Skeleton'
+import ImportModal from '../components/ImportModal'
 
 import { minutesToHHMM as toHHMM, fmtDateBR, fmtTimeHHMM, flightDurationMinutes, aircraftLabel } from '../lib/utils'
 
@@ -24,6 +25,7 @@ export default function Logbook() {
   const navigate = useNavigate()
   const toast = useToast()
   const [confirmId, setConfirmId] = useState(null) // id do voo a excluir
+  const [importOpen, setImportOpen] = useState(false)
 
   // ── Filtros ──────────────────────────────────────────────────────────────
   const [search, setSearch]             = useState('')
@@ -332,6 +334,12 @@ export default function Logbook() {
             Filtros{hasFilters ? ` (${activeCount})` : ''}
           </button>
           <button
+            onClick={() => setImportOpen(true)}
+            className="flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 hover:text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors"
+          >
+            <Upload size={15} /> Importar
+          </button>
+          <button
             onClick={exportCSV}
             disabled={totalFlights === 0}
             className="flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 hover:text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
@@ -550,6 +558,19 @@ export default function Logbook() {
       )}
 
       {/* Modal de confirmação de exclusão */}
+      <ImportModal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        onImported={(r) => {
+          const partes = [`${r.criados} voo${r.criados !== 1 ? 's' : ''} importado${r.criados !== 1 ? 's' : ''}`]
+          if (r.duplicados) partes.push(`${r.duplicados} já existia${r.duplicados !== 1 ? 'm' : ''}`)
+          if (r.erros) partes.push(`${r.erros} com erro`)
+          toast(partes.join(' · '), r.criados ? 'success' : 'warning')
+          flightsQuery.refetch().catch(() => {})
+          countQuery.refetch().catch(() => {})
+        }}
+      />
+
       <ConfirmModal
         open={confirmId !== null}
         title="Excluir voo"

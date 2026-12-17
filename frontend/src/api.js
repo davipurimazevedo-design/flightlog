@@ -28,6 +28,9 @@ export const getFlight = (id) => api.get(`/flights/${id}`).then(r => r.data)
 export const createFlight = (data) => api.post('/flights/', data).then(r => r.data)
 export const updateFlight = (id, data) => api.put(`/flights/${id}`, data).then(r => r.data)
 export const deleteFlight = (id) => api.delete(`/flights/${id}`)
+// Importacao de CSV. dry_run=true devolve a previa sem gravar nada.
+export const importFlights = (payload) => api.post('/flights/import', payload).then(r => r.data)
+
 export const getPendingReview = () => api.get('/flights/pending-review').then(r => r.data)
 export const markReviewed = (id) => api.patch(`/flights/${id}/mark-reviewed`).then(r => r.data)
 
