@@ -5,6 +5,7 @@ import App from './App'
 import { ToastProvider } from './components/Toast'
 import { AuthProvider } from './context/AuthContext'
 import './index.css'
+import { registrarServiceWorker } from './lib/registrarServiceWorker'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
@@ -17,3 +18,6 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     </BrowserRouter>
   </React.StrictMode>
 )
+
+// Depois da primeira renderizacao, para nao disputar banda com o app.
+registrarServiceWorker()

@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import Sidebar from './components/Sidebar'
+import OfflineBanner from './components/OfflineBanner'
 import Dashboard from './pages/Dashboard'
 import Logbook from './pages/Logbook'
 import Aircraft from './pages/Aircraft'
@@ -53,7 +54,11 @@ function AppShell() {
   return (
     <div className="flex h-screen overflow-hidden">
       <Sidebar />
+      {/* A faixa fica dentro do <main> e acima do conteudo: no celular a
+          sidebar vira barra inferior, entao aqui ela e vista em qualquer
+          largura, sem empurrar a navegacao. */}
       <main className="flex-1 overflow-y-auto pb-16 md:pb-0">
+        <OfflineBanner />
         <ErrorBoundary>
           <Suspense fallback={<PageLoader />}>
             <Routes>

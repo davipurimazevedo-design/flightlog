@@ -25,6 +25,92 @@ const inflight = new Map()
 /** Tempo após o qual o dado em cache é revalidado em segundo plano. */
 const MAX_AGE_MS = 30_000
 
+/*
+ * Persistência em localStorage — é o que faz o app mostrar dados sem conexão.
+ *
+ * O cache em memória morre no F5, então sozinho ele não serve para offline: o
+ * app abriria (graças ao service worker) numa tela vazia. Aqui as respostas
+ * também vão para o disco, e na volta são reidratadas antes da primeira
+ * renderização.
+ *
+ * A chave inclui o id do usuário DE PROPÓSITO. Sem isso, um segundo piloto que
+ * entrasse no mesmo navegador poderia ver, offline, os voos do primeiro — o
+ * localStorage sobrevive ao logout. Com o escopo, cada um só alcança o que é
+ * seu, e o logout apaga o escopo inteiro.
+ */
+const PREFIXO_LS = 'flightlog:cache:'
+
+/** Dado em disco mais velho que isso é lixo: não vale nem como leitura offline. */
+const VALIDADE_LS_MS = 7 * 24 * 60 * 60 * 1000
+
+/** Prefixo do usuário atual, ex.: 'flightlog:cache:abc123:'. Null = não persiste. */
+let escopoLS = null
+
+function chaveLS(chave) {
+  return escopoLS === null ? null : escopoLS + chave
+}
+
+function salvarEmDisco(chave, data) {
+  const k = chaveLS(chave)
+  if (k === null) return
+  try {
+    localStorage.setItem(k, JSON.stringify({ data, ts: Date.now() }))
+  } catch {
+    // Cota estourada ou localStorage bloqueado (modo anônimo, política do
+    // navegador). Offline deixa de funcionar; o app, não. Segue em frente.
+  }
+}
+
+function apagarDoDisco(prefixo) {
+  if (escopoLS === null) return
+  try {
+    const alvo = prefixo === undefined ? escopoLS : escopoLS + prefixo
+    for (const k of Object.keys(localStorage)) {
+      if (k.startsWith(alvo)) localStorage.removeItem(k)
+    }
+  } catch { /* idem */ }
+}
+
+/**
+ * Liga a persistência para um usuário e traz de volta o que estiver em disco.
+ * Chame no login e na troca de usuário; `null` desliga (logout).
+ *
+ * @param {string|null} usuarioId
+ */
+export function configurarPersistencia(usuarioId) {
+  const novo = usuarioId ? `${PREFIXO_LS}${usuarioId}:` : null
+  if (novo === escopoLS) return
+  escopoLS = novo
+  if (escopoLS === null) return
+
+  // Reidrata: o que veio do disco entra como dado JÁ VELHO, então a tela
+  // aparece preenchida na hora e revalida em segundo plano assim que possível.
+  try {
+    for (const k of Object.keys(localStorage)) {
+      if (!k.startsWith(escopoLS)) continue
+      const chave = k.slice(escopoLS.length)
+      if (cache.has(chave)) continue
+      const bruto = JSON.parse(localStorage.getItem(k))
+      if (!bruto || Date.now() - bruto.ts > VALIDADE_LS_MS) {
+        localStorage.removeItem(k)
+        continue
+      }
+      // ts antigo de propósito: força a revalidação na primeira leitura.
+      cache.set(chave, { data: bruto.data, ts: 0 })
+    }
+  } catch { /* disco ilegível: o app funciona igual, só não offline */ }
+}
+
+/** Apaga tudo o que este navegador guardou, de qualquer usuário. */
+export function limparPersistencia() {
+  try {
+    for (const k of Object.keys(localStorage)) {
+      if (k.startsWith(PREFIXO_LS)) localStorage.removeItem(k)
+    }
+  } catch { /* idem */ }
+  escopoLS = null
+}
+
 /**
  * Descarta entradas do cache. Chame depois de gravar/apagar algo, senão a tela
  * seguinte mostra o estado antigo vindo do cache.
@@ -33,6 +119,7 @@ const MAX_AGE_MS = 30_000
  *                           Sem argumento, limpa tudo (ex.: logout).
  */
 export function invalidateCache(prefixo) {
+  apagarDoDisco(prefixo)
   if (prefixo === undefined) {
     cache.clear()
     inflight.clear()
@@ -50,6 +137,7 @@ export function invalidateCache(prefixo) {
 export function __resetCache() {
   cache.clear()
   inflight.clear()
+  escopoLS = null
 }
 
 function buscar(chave, fetcher) {
@@ -60,6 +148,7 @@ function buscar(chave, fetcher) {
     .then(fetcher)
     .then((data) => {
       cache.set(chave, { data, ts: Date.now() })
+      salvarEmDisco(chave, data)
       return data
     })
     .finally(() => inflight.delete(chave))

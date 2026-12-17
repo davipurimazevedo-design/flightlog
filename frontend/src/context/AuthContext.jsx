@@ -1,13 +1,26 @@
 import { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react'
 import { supabase, AUTH_ENABLED } from '../lib/supabase'
 import { getMe } from '../api'
-import { invalidateCache } from '../hooks/useCachedQuery'
+import { invalidateCache, configurarPersistencia, limparPersistencia } from '../hooks/useCachedQuery'
 
 const AuthContext = createContext(null)
 
 export function useAuth() {
   return useContext(AuthContext)
 }
+
+/*
+ * Modo local (desktop/dev): liga o cache em disco ANTES do primeiro render.
+ *
+ * Com auth ligada da para fazer isso num efeito, porque o ProtectedRoute
+ * segura as telas num splash ate a sessao resolver. Sem auth nao ha o que
+ * esperar: as telas renderizam de cara, e efeito de pai roda DEPOIS de efeito
+ * de filho -- a reidratacao chegaria tarde e o app abriria vazio sem conexao,
+ * mesmo com tudo guardado. Foi o que aconteceu no teste.
+ *
+ * Usuario unico, entao escopo fixo: nao ha de quem separar.
+ */
+if (!AUTH_ENABLED) configurarPersistencia('local')
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null)
@@ -37,6 +50,9 @@ export function AuthProvider({ children }) {
     // Sessão inicial
     supabase.auth.getSession().then(async ({ data }) => {
       usuarioIdRef.current = data.session?.user?.id ?? null
+      // Liga o cache em disco e reidrata o que ficou da visita anterior: é o
+      // que faz o app abrir preenchido, inclusive sem conexão.
+      configurarPersistencia(usuarioIdRef.current)
       setSession(data.session)
       if (data.session) await refreshProfile()
       setLoading(false)
@@ -51,7 +67,11 @@ export function AuthProvider({ children }) {
       const novoId = newSession?.user?.id ?? null
       if (usuarioIdRef.current !== novoId) {
         invalidateCache()
+        // Troca de usuário: o escopo em disco do anterior some inteiro antes de
+        // o novo começar a gravar o dele.
+        limparPersistencia()
         usuarioIdRef.current = novoId
+        configurarPersistencia(novoId)
       }
       setSession(newSession)
       if (newSession) await refreshProfile()
@@ -77,6 +97,7 @@ export function AuthProvider({ children }) {
   // a revalidação chegar — vazamento entre contas, por mais curto que fosse.
   const logout = () => {
     invalidateCache()
+    limparPersistencia()
     usuarioIdRef.current = null
     return supabase.auth.signOut()
   }
