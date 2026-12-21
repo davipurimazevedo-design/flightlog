@@ -59,7 +59,14 @@ function AppShell() {
       {/* A faixa fica dentro do <main> e acima do conteudo: no celular a
           sidebar vira barra inferior, entao aqui ela e vista em qualquer
           largura, sem empurrar a navegacao. */}
-      <main className="flex-1 overflow-y-auto pb-20 md:pb-0">
+      {/*
+          `flex flex-col` aqui para que uma tela que precisa ocupar a altura
+          toda (o Mapa) possa pedir `flex-1` e receber exatamente o que sobra,
+          sem ter de descontar na mão o cabeçalho da marca e a barra inferior.
+          Para as demais telas nada muda: item de flex com altura automática se
+          comporta como bloco.
+        */}
+        <main className="flex-1 overflow-y-auto pb-20 md:pb-0 flex flex-col">
         <OfflineBanner />
         {/*
           Cabeçalho da marca no celular. No desktop ela já está na sidebar;

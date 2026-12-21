@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { NavLink, useNavigate } from 'react-router-dom'
+import { NavLink, useNavigate, useLocation } from 'react-router-dom'
 import {
   Plus, Map, Plane, BarChart2, Settings, ShieldCheck, LogOut, X,
 } from 'lucide-react'
@@ -40,12 +40,32 @@ const abaClass = ({ isActive }) =>
 const linkDoMenu =
   'flex items-center gap-3 px-3 py-3 rounded-lg text-sm text-slate-300 hover:bg-white/5 transition-colors'
 
+/*
+ * As telas que NÃO são abas da barra. Estando numa delas, "Mais" fica marcado
+ * como ativo — antes a barra ficava sem nenhum item aceso em Estatísticas,
+ * Aeronaves, Configurações, Admin, detalhe do voo e Novo Voo, e a navegação
+ * parava de dizer onde se está.
+ *
+ * É a lista das abas (invertida), não uma lista de telas: tela nova entra
+ * sozinha no "Mais" sem ninguém precisar lembrar de cadastrá-la aqui.
+ */
+const ABAS = ['/', '/logbook', '/map']
+
+function ehAba(pathname) {
+  if (pathname === '/') return true
+  return ABAS.some(rota => rota !== '/' && (pathname === rota || pathname.startsWith(`${rota}/`)))
+}
+
 export default function BottomNav() {
   const [maisAberto, setMaisAberto] = useState(false)
   const { authEnabled, profile, logout } = useAuth()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const isAdmin = profile?.role === 'admin'
   const fechar = () => setMaisAberto(false)
+
+  // "Novo voo" tem o botão "+" próprio, então não deixa o "Mais" aceso.
+  const maisAtivo = !ehAba(pathname) && pathname !== '/new-flight'
 
   const sair = async () => {
     fechar()
@@ -78,8 +98,11 @@ export default function BottomNav() {
         <button
           onClick={() => setMaisAberto(true)}
           aria-expanded={maisAberto}
-          className="flex items-center justify-center flex-1 px-1 text-[13px] font-medium
-                     text-muted-dim hover:text-slate-300 transition-colors"
+          aria-current={maisAtivo ? 'page' : undefined}
+          className={`flex items-center justify-center flex-1 px-1 text-[13px] transition-colors
+                      ${maisAtivo
+                        ? 'text-white font-semibold'
+                        : 'text-muted-dim font-medium hover:text-slate-300'}`}
         >
           Mais
         </button>

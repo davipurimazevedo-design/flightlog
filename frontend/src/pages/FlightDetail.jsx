@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { getFlight, getAirport, deleteFlight } from '../api'
 import { useToast } from '../components/Toast'
@@ -33,13 +33,57 @@ function InfoCard({ icon: Icon, label, value, sub, color = 'blue' }) {
 }
 
 /**
- * Zoom que enquadra os dois aeroportos — equivalente a um "fit bounds" com a
- * API atual do <Map>, que aceita center e zoom, mas não bounds.
+ * Zoom que enquadra os dois aeroportos — APROXIMAÇÃO, hoje usada só como
+ * estado inicial do mapa até o `fitBounds` real rodar (ver `useFitBounds`).
+ *
+ * Ela sozinha não bastava: o par (centro, zoom) calculado aqui ignora a
+ * proporção do contêiner, então num quadro estreito de celular a rota saía
+ * fora do enquadramento — SBCG→SBBR abria centrado em Curitiba, com os dois
+ * marcadores fora da área visível. O `fitBounds` do MapLibre conhece o
+ * tamanho real do quadro e acerta sempre.
  *
  * A cada nível de zoom a escala dobra, e no zoom 0 cabem 360° de longitude;
  * daí o log2. A longitude é corrigida pelo cosseno da latitude porque, em
  * Mercator, um grau de longitude ocupa menos tela longe do equador.
  */
+/**
+ * Enquadra a rota de verdade, pelo MapLibre.
+ *
+ * `<Map>` não aceita `bounds`, mas expõe a instância por ref — então o ajuste
+ * é feito na mão quando o mapa carrega. O padding é generoso embaixo porque o
+ * rótulo do ICAO fica abaixo do marcador e encostaria na borda.
+ */
+function useFitBounds(mapRef, origin, dest) {
+  useEffect(() => {
+    const mapa = mapRef.current
+    if (!mapa || !origin || !dest) return
+
+    const enquadrar = () => {
+      try {
+        mapa.fitBounds(
+          [
+            [Math.min(origin.longitude, dest.longitude), Math.min(origin.latitude, dest.latitude)],
+            [Math.max(origin.longitude, dest.longitude), Math.max(origin.latitude, dest.latitude)],
+          ],
+          {
+            padding: { top: 48, bottom: 56, left: 48, right: 48 },
+            // Origem e destino iguais (voo local) dariam um retângulo de área
+            // zero e zoom infinito; o teto resolve sem caso especial.
+            maxZoom: 9,
+            duration: 0,
+          },
+        )
+      } catch {
+        // Mapa ainda não pronto ou destruído no meio: o centro/zoom inicial
+        // já deixa a tela utilizável, então não vale derrubar nada por isto.
+      }
+    }
+
+    if (mapa.loaded?.()) enquadrar()
+    else mapa.once?.('load', enquadrar)
+  }, [mapRef, origin, dest])
+}
+
 export function zoomQueEnquadra(a, b) {
   const spanLat = Math.abs(a.latitude - b.latitude)
   const latMedia = (((a.latitude + b.latitude) / 2) * Math.PI) / 180
@@ -60,6 +104,7 @@ export default function FlightDetail() {
   const navigate = useNavigate()
   const toast = useToast()
 
+  const mapRef = useRef(null)
   const [flight, setFlight]     = useState(null)
   const [origin, setOrigin]     = useState(null)
   const [dest, setDest]         = useState(null)
@@ -85,6 +130,12 @@ export default function FlightDetail() {
     }
     load()
   }, [id])
+
+  // ATENÇÃO: antes de qualquer `return` condicional. Chamado depois do
+  // `if (loading) return`, este hook só existia a partir do segundo render e
+  // o React derrubava a tela com "Rendered more hooks than during the
+  // previous render" — que foi exatamente o que aconteceu aqui.
+  useFitBounds(mapRef, origin, dest)
 
   const handleDelete = async () => {
     await deleteFlight(id)
@@ -284,7 +335,7 @@ export default function FlightDetail() {
               <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Rota no Mapa</h3>
             </div>
             <div className="h-[320px] xl:h-[460px]">
-              <Map theme="dark" center={mapCenter} zoom={mapZoom} className="h-full w-full">
+              <Map ref={mapRef} theme="dark" center={mapCenter} zoom={mapZoom} className="h-full w-full">
                 <MapControls position="top-right" showZoom showCompass />
 
                 {/* Linha da rota */}
@@ -303,7 +354,7 @@ export default function FlightDetail() {
                   <MarkerContent>
                     <div className="size-2.5 rounded-full bg-green-400 ring-2 ring-green-400/30" />
                   </MarkerContent>
-                  <MarkerTooltip>
+                  <MarkerTooltip className="bg-surface text-slate-100 border border-white/15 rounded-lg px-2.5 py-1.5 shadow-xl">
                     <span className="font-mono font-bold">{origin.icao}</span>
                     <br />
                     <span className="text-[10px] opacity-80">{origin.name}</span>
@@ -318,7 +369,7 @@ export default function FlightDetail() {
                   <MarkerContent>
                     <div className="size-2.5 rounded-full bg-red-400 ring-2 ring-red-400/30" />
                   </MarkerContent>
-                  <MarkerTooltip>
+                  <MarkerTooltip className="bg-surface text-slate-100 border border-white/15 rounded-lg px-2.5 py-1.5 shadow-xl">
                     <span className="font-mono font-bold">{dest.icao}</span>
                     <br />
                     <span className="text-[10px] opacity-80">{dest.name}</span>

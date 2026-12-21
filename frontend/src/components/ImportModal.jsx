@@ -149,18 +149,37 @@ export default function ImportModal({ open, onClose, onImported }) {
             Nada é gravado antes de você conferir a prévia.
           </p>
 
+          {/*
+            O input de arquivo fica ESCONDIDO e o botão é um <label>.
+
+            O controle nativo desenha o próprio texto ("Nenhum arquivo
+            selecionado") ao lado do botão, numa largura que o CSS não alcança:
+            num celular de 375px ele era cortado no meio e aparecia como
+            "nenhum arq...elecionado". Com um label o texto é nosso, quebra
+            linha e cabe.
+          */}
           <div>
             <input
               ref={inputRef}
+              id="arquivo-csv"
               type="file"
               accept=".csv,text/csv"
               onChange={escolherArquivo}
-              className="block w-full text-sm text-slate-400
-                         file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0
-                         file:text-sm file:font-medium file:bg-blue-600 file:text-white
-                         hover:file:bg-blue-700 file:cursor-pointer"
+              className="sr-only"
             />
-            {nomeArquivo && <p className="text-xs text-muted-dim mt-2">{nomeArquivo}</p>}
+            <label
+              htmlFor="arquivo-csv"
+              className="inline-flex items-center gap-2 py-2 px-4 rounded-lg
+                         bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium
+                         cursor-pointer transition-colors
+                         focus-within:outline focus-within:outline-2 focus-within:outline-offset-2"
+            >
+              <Upload size={15} />
+              {nomeArquivo ? 'Trocar arquivo' : 'Escolher arquivo'}
+            </label>
+            <p className="text-xs text-muted-dim mt-2 break-all">
+              {nomeArquivo || 'Nenhum arquivo escolhido.'}
+            </p>
           </div>
 
           {erro && (

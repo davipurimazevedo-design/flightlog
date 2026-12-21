@@ -41,6 +41,18 @@ export default function FlightForm() {
   const [destSearch, setDestSearch] = useState('')
   const [originResults, setOriginResults] = useState([])
   const [destResults, setDestResults] = useState([])
+  /*
+   * A lista de sugestões só abre depois de o piloto DIGITAR.
+   *
+   * Antes bastava `originSearch` ter conteúdo: o pré-preenchimento de "próxima
+   * perna" já chega com a origem escrita, o efeito de busca disparava sozinho
+   * e a lista abria por cima dos campos de horário assim que a tela montava —
+   * justamente os campos que o piloto precisa preencher ali.
+   *
+   * O estado é por campo porque os dois podem estar pré-preenchidos (edição).
+   */
+  const [origemDigitada, setOrigemDigitada] = useState(false)
+  const [destinoDigitado, setDestinoDigitado] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -49,20 +61,20 @@ export default function FlightForm() {
 
   // Busca de aeroportos com debounce aplicado
   useEffect(() => {
-    if (debouncedOrigin.length >= 2) {
+    if (origemDigitada && debouncedOrigin.length >= 2) {
       searchAirports(debouncedOrigin).then(setOriginResults).catch(() => setOriginResults([]))
     } else {
       setOriginResults([])
     }
-  }, [debouncedOrigin])
+  }, [debouncedOrigin, origemDigitada])
 
   useEffect(() => {
-    if (debouncedDest.length >= 2) {
+    if (destinoDigitado && debouncedDest.length >= 2) {
       searchAirports(debouncedDest).then(setDestResults).catch(() => setDestResults([]))
     } else {
       setDestResults([])
     }
-  }, [debouncedDest])
+  }, [debouncedDest, destinoDigitado])
 
   useEffect(() => {
     // Pré-preenchimento vindo de "Registrar próxima perna" (FlightDetail)
@@ -109,13 +121,14 @@ export default function FlightForm() {
    * Agora o texto digitado vai para os dois lugares; a sugestão continua
    * funcionando e serve para quem não lembra o código.
    */
-  const setAeroporto = (campo, setBusca) => (texto) => {
+  const setAeroporto = (campo, setBusca, marcarDigitado) => (texto) => {
     const v = texto.toUpperCase()
     setBusca(v)
     set(campo, v)
+    marcarDigitado(true)
   }
-  const mudarOrigem = setAeroporto('origin_icao', setOriginSearch)
-  const mudarDestino = setAeroporto('destination_icao', setDestSearch)
+  const mudarOrigem = setAeroporto('origin_icao', setOriginSearch, setOrigemDigitada)
+  const mudarDestino = setAeroporto('destination_icao', setDestSearch, setDestinoDigitado)
 
 
   /*
@@ -262,7 +275,7 @@ export default function FlightForm() {
                     <li
                       key={a.icao}
                       className="px-3 py-2 hover:bg-white/10 cursor-pointer text-slate-200"
-                      onClick={() => { set('origin_icao', a.icao); setOriginSearch(a.icao); setOriginResults([]) }}
+                      onClick={() => { set('origin_icao', a.icao); setOriginSearch(a.icao); setOriginResults([]); setOrigemDigitada(false) }}
                     >
                       <span className="font-mono text-blue-300 mr-2">{a.icao}</span>{a.name}
                     </li>
@@ -286,7 +299,7 @@ export default function FlightForm() {
                     <li
                       key={a.icao}
                       className="px-3 py-2 hover:bg-white/10 cursor-pointer text-slate-200"
-                      onClick={() => { set('destination_icao', a.icao); setDestSearch(a.icao); setDestResults([]) }}
+                      onClick={() => { set('destination_icao', a.icao); setDestSearch(a.icao); setDestResults([]); setDestinoDigitado(false) }}
                     >
                       <span className="font-mono text-blue-300 mr-2">{a.icao}</span>{a.name}
                     </li>

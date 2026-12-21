@@ -854,6 +854,11 @@ function MapPopup({
   </div>, container);
 }
 
+// Area de toque das linhas. O arco ja usava estes numeros; a rota reta
+// passou a usar os mesmos para que as duas tenham o mesmo alvo.
+const ARC_HIT_MIN_WIDTH = 12;
+const ARC_HIT_PADDING = 6;
+
 function MapRoute(
   {
     id: propId,
@@ -873,6 +878,15 @@ function MapRoute(
   const id = propId ?? autoId;
   const sourceId = `route-source-${id}`;
   const layerId = `route-layer-${id}`;
+  /*
+   * Camada invisivel, mais larga, que recebe clique e hover.
+   *
+   * A camada visivel tem a largura da propria linha -- 2 a 8 pixels. Com o
+   * mouse ja era dificil acertar; no celular, onde o alvo recomendado e 44px,
+   * tocar numa rota simplesmente nao fazia nada. Mesma solucao que MapArc ja
+   * usava, agora com as constantes compartilhadas.
+   */
+  const hitLayerId = `route-hit-${id}`;
 
   // Add source and layer on mount
   useEffect(() => {
@@ -900,8 +914,22 @@ function MapRoute(
       },
     });
 
+    // Depois da visivel, para ficar por cima e receber os eventos primeiro.
+    map.addLayer({
+      id: hitLayerId,
+      type: "line",
+      source: sourceId,
+      layout: { "line-join": "round", "line-cap": "round" },
+      paint: {
+        "line-color": color,
+        "line-width": Math.max(width + ARC_HIT_PADDING * 2, ARC_HIT_MIN_WIDTH),
+        "line-opacity": 0,
+      },
+    });
+
     return () => {
       try {
+        if (map.getLayer(hitLayerId)) map.removeLayer(hitLayerId);
         if (map.getLayer(layerId)) map.removeLayer(layerId);
         if (map.getSource(sourceId)) map.removeSource(sourceId);
       } catch {
@@ -931,10 +959,17 @@ function MapRoute(
     map.setPaintProperty(layerId, "line-color", color);
     map.setPaintProperty(layerId, "line-width", width);
     map.setPaintProperty(layerId, "line-opacity", opacity);
+    if (map.getLayer(hitLayerId)) {
+      map.setPaintProperty(
+        hitLayerId,
+        "line-width",
+        Math.max(width + ARC_HIT_PADDING * 2, ARC_HIT_MIN_WIDTH),
+      );
+    }
     if (dashArray) {
       map.setPaintProperty(layerId, "line-dasharray", dashArray);
     }
-  }, [isLoaded, map, layerId, color, width, opacity, dashArray]);
+  }, [isLoaded, map, layerId, hitLayerId, color, width, opacity, dashArray]);
 
   // Handle click and hover events
   useEffect(() => {
@@ -952,19 +987,19 @@ function MapRoute(
       onMouseLeave?.();
     };
 
-    map.on("click", layerId, handleClick);
-    map.on("mouseenter", layerId, handleMouseEnter);
-    map.on("mouseleave", layerId, handleMouseLeave);
+    map.on("click", hitLayerId, handleClick);
+    map.on("mouseenter", hitLayerId, handleMouseEnter);
+    map.on("mouseleave", hitLayerId, handleMouseLeave);
 
     return () => {
-      map.off("click", layerId, handleClick);
-      map.off("mouseenter", layerId, handleMouseEnter);
-      map.off("mouseleave", layerId, handleMouseLeave);
+      map.off("click", hitLayerId, handleClick);
+      map.off("mouseenter", hitLayerId, handleMouseEnter);
+      map.off("mouseleave", hitLayerId, handleMouseLeave);
     };
   }, [
     isLoaded,
     map,
-    layerId,
+    hitLayerId,
     onClick,
     onMouseEnter,
     onMouseLeave,
@@ -976,8 +1011,6 @@ function MapRoute(
 
 const DEFAULT_ARC_CURVATURE = 0.2;
 const DEFAULT_ARC_SAMPLES = 64;
-const ARC_HIT_MIN_WIDTH = 12;
-const ARC_HIT_PADDING = 6;
 
 const DEFAULT_ARC_PAINT = {
   "line-color": "#4285F4",

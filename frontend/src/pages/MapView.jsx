@@ -9,6 +9,7 @@ import {
   MarkerLabel,
   useMap,
 } from '@/components/ui/map'
+import { X } from 'lucide-react'
 import { getMapRoutes } from '../api'
 import { useCachedQuery } from '../hooks/useCachedQuery'
 import { MapSkeleton } from '../components/Skeleton'
@@ -38,6 +39,47 @@ function RouteHoverCleaner({ layerIds, onClear }) {
   }, [map, isLoaded, layerIds.join(',')])
 
   return null
+}
+
+/**
+ * Conteúdo do cartão de uma rota — os mesmos números no hover do desktop e no
+ * painel de toque do celular. Um lugar só: antes, acrescentar um campo exigiria
+ * lembrar de mexer nos dois.
+ */
+function DetalhesDaRota({ rota }) {
+  const sentidos = rota.directions?.length > 0 ? rota.directions : [{
+    origin_icao:      rota.origin?.icao,
+    destination_icao: rota.destination?.icao,
+    count:            rota.count,
+    total_minutes:    rota.total_minutes,
+    aircraft:         rota.aircraft ?? [],
+  }]
+
+  return sentidos.map((dir, i) => (
+    <div key={i} className={i > 0 ? 'mt-3 pt-3 border-t border-white/10' : ''}>
+      <p className="font-mono font-bold text-blue-300 mb-1.5">
+        {dir.origin_icao}
+        <span className="text-muted-dim mx-1">→</span>
+        {dir.destination_icao}
+      </p>
+      <div className="space-y-1 text-xs">
+        <div className="flex justify-between gap-6">
+          <span className="text-slate-400">Voos</span>
+          <span className="font-semibold text-white">{dir.count}</span>
+        </div>
+        <div className="flex justify-between gap-6">
+          <span className="text-slate-400">Tempo total</span>
+          <span className="font-semibold text-white font-mono">{toHHMM(dir.total_minutes ?? 0)}</span>
+        </div>
+        {(dir.aircraft ?? []).length > 0 && (
+          <div className="flex justify-between gap-6">
+            <span className="text-slate-400">Aeronave{dir.aircraft.length > 1 ? 's' : ''}</span>
+            <span className="font-semibold text-white">{dir.aircraft.join(', ')}</span>
+          </div>
+        )}
+      </div>
+    </div>
+  ))
 }
 
 export default function MapView() {
@@ -87,11 +129,40 @@ export default function MapView() {
   })
   const airportList = Object.values(airports)
 
-  // IDs das camadas de rota (usados pelo RouteHoverCleaner)
-  const layerIds = routes.map((_, i) => `route-layer-r${i}`)
+  /*
+   * Rota tocada, para o painel que funciona SEM mouse.
+   *
+   * O cartão que já existia seguia o cursor e tinha `pointer-events: none` —
+   * no celular, onde não há `mousemove`, tocar uma rota não produzia nada.
+   * Agora o toque fixa a rota num painel ancorado no rodapé do mapa.
+   */
+  const [selecionada, setSelecionada] = useState(null)
+
+  /*
+   * IDs das camadas de TOQUE (não das visíveis).
+   *
+   * O hover entra e sai pela camada invisível larga; se o limpador observasse
+   * a camada fina visível, ele apagaria o hover assim que o cursor saísse da
+   * linha desenhada, mesmo ainda dentro da área sensível — o cartão piscaria.
+   */
+  const layerIds = routes.map((_, i) => `route-hit-r${i}`)
 
   return (
-    <div className="p-8 flex flex-col gap-4 h-screen">
+    /*
+      `flex-1 min-h-0`, não `h-screen`.
+
+      Com `h-screen` o mapa media uma tela inteira a partir do topo do <main>,
+      que já tem pb-20 para a barra inferior: o mapa terminava FORA da tela e a
+      atribuição do OpenStreetMap ficava atrás da barra, ilegível. Tentei
+      descontar na mão (`calc(100dvh-5rem)`) e ainda sobrava, porque o
+      cabeçalho da marca no celular também ocupa altura.
+
+      Agora o <main> é uma coluna flex e esta tela pede o que sobra. Não há
+      número para manter em sincronia quando o cabeçalho ou a barra mudarem.
+      `min-h-0` é obrigatório: sem ele um item de flex não encolhe abaixo do
+      conteúdo e o mapa voltaria a vazar.
+    */
+    <div className="p-4 md:p-8 flex flex-col gap-4 flex-1 min-h-0">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-white">Mapa de Rotas</h1>
@@ -134,7 +205,7 @@ export default function MapView() {
 
       <div
         ref={containerRef}
-        className="flex-1 rounded-xl overflow-hidden border border-white/10 min-h-[500px] relative"
+        className="flex-1 rounded-xl overflow-hidden border border-white/10 min-h-[280px] relative"
         onMouseMove={e => {
           const rect = containerRef.current.getBoundingClientRect()
           setMousePos({ x: e.clientX - rect.left, y: e.clientY - rect.top })
@@ -152,38 +223,26 @@ export default function MapView() {
             className="absolute z-20 bg-background border border-white/15 rounded-xl px-4 py-3 shadow-2xl text-sm pointer-events-none min-w-[200px]"
             style={{ left: mousePos.x + 16, top: mousePos.y + 16 }}
           >
-            {/* Sentidos da rota */}
-            {(hovered.directions?.length > 0 ? hovered.directions : [{
-              origin_icao:      hovered.origin?.icao,
-              destination_icao: hovered.destination?.icao,
-              count:            hovered.count,
-              total_minutes:    hovered.total_minutes,
-              aircraft:         hovered.aircraft ?? [],
-            }]).map((dir, i) => (
-              <div key={i} className={i > 0 ? 'mt-3 pt-3 border-t border-white/10' : ''}>
-                <p className="font-mono font-bold text-blue-300 mb-1.5">
-                  {dir.origin_icao}
-                  <span className="text-muted-dim mx-1">→</span>
-                  {dir.destination_icao}
-                </p>
-                <div className="space-y-1 text-xs">
-                  <div className="flex justify-between gap-6">
-                    <span className="text-slate-400">Voos</span>
-                    <span className="font-semibold text-white">{dir.count}</span>
-                  </div>
-                  <div className="flex justify-between gap-6">
-                    <span className="text-slate-400">Tempo total</span>
-                    <span className="font-semibold text-white font-mono">{toHHMM(dir.total_minutes ?? 0)}</span>
-                  </div>
-                  {(dir.aircraft ?? []).length > 0 && (
-                    <div className="flex justify-between gap-6">
-                      <span className="text-slate-400">Aeronave{dir.aircraft.length > 1 ? 's' : ''}</span>
-                      <span className="font-semibold text-white">{dir.aircraft.join(', ')}</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            ))}
+            <DetalhesDaRota rota={hovered} />
+          </div>
+        )}
+
+        {/*
+          Painel da rota TOCADA. Ancorado no rodapé do mapa, não seguindo o
+          cursor — é o que torna a rota consultável num celular, onde não
+          existe `mousemove` e o cartão de hover nunca aparecia.
+        */}
+        {selecionada && (
+          <div className="absolute z-30 left-3 right-3 bottom-3 sm:left-auto sm:right-3 sm:w-72
+                          bg-background border border-white/15 rounded-xl px-4 py-3 shadow-2xl text-sm">
+            <button
+              onClick={() => setSelecionada(null)}
+              aria-label="Fechar detalhes da rota"
+              className="absolute top-2 right-2 p-1 text-muted-dim hover:text-white"
+            >
+              <X size={16} />
+            </button>
+            <DetalhesDaRota rota={selecionada} />
           </div>
         )}
 
@@ -210,6 +269,7 @@ export default function MapView() {
                 width={isHovered ? baseWidth + 2 : baseWidth}
                 opacity={isHovered ? 1 : 0.7}
                 onMouseEnter={() => setHovered(route)}
+                onClick={() => setSelecionada(route)}
               />
             )
           })}
@@ -220,7 +280,14 @@ export default function MapView() {
               <MarkerContent>
                 <div className="size-1.5 rounded-full bg-blue-400" />
               </MarkerContent>
-              <MarkerTooltip>
+              {/*
+                O padrão do <MarkerTooltip> é `bg-foreground text-background`
+                — uma inversão herdada do shadcn que, num tema escuro, desenha
+                um cartão BRANCO. Junto do rótulo preto do ICAO logo abaixo do
+                marcador, aparecia como dois cartões empilhados. Aqui ele é
+                escuro como o resto do app.
+              */}
+              <MarkerTooltip className="bg-surface text-slate-100 border border-white/15 rounded-lg px-2.5 py-1.5 shadow-xl">
                 <span className="font-mono font-bold">{ap.icao}</span>
                 <br />
                 <span className="text-[10px] opacity-80">{ap.name}</span>

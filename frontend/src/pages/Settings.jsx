@@ -191,21 +191,40 @@ export default function Settings() {
 
           {rows.length > 0 && (
             <div className="space-y-2 mb-3">
-              <div className="grid grid-cols-[1fr_1fr_1fr_auto] gap-2 text-[10px] text-muted-dim uppercase tracking-wide px-1">
+              {/*
+                `minmax(0,1fr)` e `min-w-0`, não `1fr`.
+
+                Uma coluna `1fr` tem `min-width: auto`, então não encolhe abaixo
+                da largura intrínseca do que está dentro. Com três
+                `input[type=number]` — que ganham largura extra por causa dos
+                spinners, e no Safari do iOS bem mais do que no Chrome — a linha
+                ficava mais larga que a tela no celular: o último campo era
+                cortado e a lixeira saía da área visível.
+
+                A lixeira também ganhou largura fixa, igual ao vão reservado no
+                cabeçalho: com `auto` nos dois, o `min-width: 44px` de alvo de
+                toque esticava só a linha e desalinhava as colunas.
+              */}
+              <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_2.75rem] gap-2 text-[10px] text-muted-dim uppercase tracking-wide px-1">
                 <span>Ano</span><span className="text-center">Horas</span><span className="text-center">Min</span><span />
               </div>
               {rows.map((r, i) => (
-                <div key={i} className="grid grid-cols-[1fr_1fr_1fr_auto] gap-2 items-center">
+                <div key={i} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_2.75rem] gap-2 items-center">
                   <input type="number" inputMode="numeric" placeholder="2020"
                     value={r.year} onChange={e => setField(i, 'year', e.target.value)}
-                    className={inputCls} />
+                    className={`${inputCls} min-w-0`} />
                   <input type="number" min="0" inputMode="numeric"
                     value={r.h} onChange={e => setField(i, 'h', e.target.value)}
-                    className={inputCls} />
+                    className={`${inputCls} min-w-0`} />
                   <input type="number" min="0" max="59" inputMode="numeric"
                     value={r.m} onChange={e => setField(i, 'm', e.target.value)}
-                    className={inputCls} />
-                  <button onClick={() => removeRow(i)} className="p-2 text-muted-dim hover:text-red-400 transition-colors">
+                    className={`${inputCls} min-w-0`} />
+                  <button
+                    onClick={() => removeRow(i)}
+                    aria-label={`Remover o ano ${r.year || i + 1}`}
+                    title="Remover este ano"
+                    className="flex items-center justify-center p-2 text-muted-dim hover:text-red-400 transition-colors"
+                  >
                     <Trash2 size={15} />
                   </button>
                 </div>
