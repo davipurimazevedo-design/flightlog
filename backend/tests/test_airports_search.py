@@ -58,3 +58,66 @@ def test_plataforma_continua_encontravel_pelo_proprio_nome(client_with_seed, db)
     icaos = [a["icao"] for a in client.get("/airports/search", params={"q": "P-07"}).json()]
 
     assert "SIP7" in icaos
+
+
+class TestAeroportosUsados:
+    """GET /airports/used — o que alimenta "Campo Grande → Brasília" no logbook."""
+
+    def test_sem_voos_devolve_lista_vazia(self, client_with_seed):
+        client, _ = client_with_seed
+        assert client.get("/airports/used").json() == []
+
+    def test_traz_os_aerodromos_dos_voos_com_a_cidade(self, client_with_seed, seed):
+        client, _ = client_with_seed
+        client.post("/flights/", json={
+            "date": "2026-06-10",
+            "origin_icao": "SBPA",
+            "destination_icao": "SBPF",
+            "aircraft_id": seed["aircraft"].id,
+            "departure_time": "2026-06-10T12:00:00",
+            "arrival_time": "2026-06-10T13:30:00",
+        })
+
+        corpo = client.get("/airports/used").json()
+
+        assert [a["icao"] for a in corpo] == ["SBPA", "SBPF"]
+        assert corpo[0]["city"] == "Porto Alegre"
+
+    def test_nao_traz_aerodromo_que_nao_foi_voado(self, client_with_seed, seed, db):
+        """O cache local tem aeródromos do Brasil inteiro; a lista é só a do piloto."""
+        client, _ = client_with_seed
+        _aeroporto(db, "SBBR", "Presidente Juscelino Kubitschek", "Brasília")
+        client.post("/flights/", json={
+            "date": "2026-06-10",
+            "origin_icao": "SBPA",
+            "destination_icao": "SBPF",
+            "aircraft_id": seed["aircraft"].id,
+            "departure_time": "2026-06-10T12:00:00",
+            "arrival_time": "2026-06-10T13:30:00",
+        })
+
+        icaos = [a["icao"] for a in client.get("/airports/used").json()]
+
+        assert "SBBR" not in icaos
+
+    def test_cada_aerodromo_vem_uma_vez_so(self, client_with_seed, seed):
+        """Ida e volta no mesmo par não duplicam a linha."""
+        client, _ = client_with_seed
+        for origem, destino in [("SBPA", "SBPF"), ("SBPF", "SBPA")]:
+            client.post("/flights/", json={
+                "date": "2026-06-10",
+                "origin_icao": origem,
+                "destination_icao": destino,
+                "aircraft_id": seed["aircraft"].id,
+                "departure_time": "2026-06-10T12:00:00",
+                "arrival_time": "2026-06-10T13:30:00",
+            })
+
+        icaos = [a["icao"] for a in client.get("/airports/used").json()]
+
+        assert icaos == ["SBPA", "SBPF"]
+
+    def test_rota_used_nao_e_confundida_com_um_icao(self, client_with_seed):
+        """/used é declarada antes de /{icao}; invertida, "used" viraria um código."""
+        client, _ = client_with_seed
+        assert isinstance(client.get("/airports/used").json(), list)

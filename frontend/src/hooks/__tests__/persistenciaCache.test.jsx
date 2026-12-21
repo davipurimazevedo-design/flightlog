@@ -20,6 +20,31 @@ describe('persistência do cache', () => {
   const renderizar = (chave, fetcher) =>
     renderHook(() => useCachedQuery(chave, fetcher))
 
+  /*
+   * Portal cativo de wi-fi: responde 200 com HTML para qualquer requisição.
+   * O app gravava esse HTML como se fosse dado e quebrava em toda abertura,
+   * inclusive depois de a conexão normalizar -- o lixo ficava no disco.
+   */
+  it('descarta do disco o que nao e objeto nem lista', async () => {
+    localStorage.setItem(
+      'flightlog:cache:piloto-1:flights:count:{}',
+      JSON.stringify({ data: '<!doctype html><html>portal de wifi</html>', ts: Date.now() }),
+    )
+
+    configurarPersistencia('piloto-1')
+
+    expect(localStorage.getItem('flightlog:cache:piloto-1:flights:count:{}')).toBeNull()
+  })
+
+  it('mantem no disco o que e dado de verdade', async () => {
+    const k = 'flightlog:cache:piloto-1:stats'
+    localStorage.setItem(k, JSON.stringify({ data: { total: 10 }, ts: Date.now() }))
+
+    configurarPersistencia('piloto-1')
+
+    expect(JSON.parse(localStorage.getItem(k)).data).toEqual({ total: 10 })
+  })
+
   it('grava em disco sob o escopo do usuário', async () => {
     configurarPersistencia('piloto-1')
     const { result } = renderizar('stats', () => Promise.resolve({ total: 10 }))

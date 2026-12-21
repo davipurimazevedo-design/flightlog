@@ -7,6 +7,27 @@ import { supabase, AUTH_ENABLED } from './lib/supabase'
 const BASE = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://127.0.0.1:8000' : '')
 const api = axios.create({ baseURL: BASE })
 
+/*
+ * Uma resposta que não é JSON não é dado: é um erro disfarçado de sucesso.
+ *
+ * Portais cativos (wi-fi de hotel, aeroporto) e proxies respondem 200 com uma
+ * página HTML para QUALQUER requisição. Sem esta checagem, o app recebia esse
+ * HTML como se fosse a lista de voos, guardava no cache em disco e passava a
+ * quebrar em toda abertura -- inclusive depois de a conexão normalizar, porque
+ * o lixo tinha ficado gravado. Aqui a resposta vira erro, e erro não é
+ * cacheado: a tela mostra o estado de falha, que é a verdade.
+ */
+api.interceptors.response.use((resposta) => {
+  const tipo = resposta.headers?.['content-type'] || ''
+  if (tipo && !tipo.includes('json')) {
+    return Promise.reject(
+      new Error(`A resposta de ${resposta.config?.url} veio como "${tipo}", não JSON. ` +
+                'Pode ser um portal de wi-fi ou um proxy no caminho.'),
+    )
+  }
+  return resposta
+})
+
 // Anexa o token do Supabase em toda requisição (quando a auth está ativa).
 if (AUTH_ENABLED) {
   api.interceptors.request.use(async (cfg) => {
@@ -40,6 +61,9 @@ export const deleteAircraft = (id) => api.delete(`/aircraft/${id}`)
 
 export const searchAirports = (q) => api.get('/airports/search', { params: { q } }).then(r => r.data)
 export const getAirport = (icao) => api.get(`/airports/${icao}`).then(r => r.data)
+// Aeródromos que aparecem nos seus voos, com a cidade — o logbook escreve
+// "Campo Grande → Brasília" cruzando esta lista com o ICAO de cada voo.
+export const getAirportsUsed = () => api.get('/airports/used').then(r => r.data)
 
 // ── Conta / perfil ────────────────────────────────────────────────────────────
 export const getMe = () => api.get('/me').then(r => r.data)

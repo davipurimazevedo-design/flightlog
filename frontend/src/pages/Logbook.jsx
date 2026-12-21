@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useRef, useMemo } from 'react'
-import { getFlights, countFlights, deleteFlight, getAircraft } from '../api'
+import { getFlights, countFlights, deleteFlight, getAircraft, getAirportsUsed } from '../api'
 import { Trash2, Pencil, ChevronUp, ChevronDown, ChevronsUpDown, Search, X, FileDown, SlidersHorizontal, Upload, FileSpreadsheet } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import logoSrc from '../assets/logo.png'
@@ -110,6 +110,26 @@ export default function Logbook() {
   // Lista de aeronaves do filtro — mesma chave do formulário de voo.
   const aircraftQuery = useCachedQuery('aircraft', getAircraft)
   const aircraftList = aircraftQuery.data ?? []
+
+  /*
+   * ICAO -> cidade, para os cartões dizerem "Campo Grande → Brasília".
+   *
+   * Vem numa chamada só, separada dos voos: o aeródromo de um piloto se
+   * repete muito, e mandar a cidade dentro de cada voo repetiria a mesma
+   * string em toda linha da página. Sai do cache, então custa uma requisição
+   * por sessão.
+   *
+   * Enquanto não chega (ou se falhar), o cartão cai sozinho nos horários Z —
+   * nenhuma linha fica sem a informação secundária.
+   */
+  const aeroportosQuery = useCachedQuery('airports:used', getAirportsUsed)
+  const cidadePorIcao = useMemo(() => {
+    const mapa = {}
+    for (const a of aeroportosQuery.data ?? []) {
+      if (a.city) mapa[a.icao] = a.city
+    }
+    return mapa
+  }, [aeroportosQuery.data])
 
   // ── Efeitos ─────────────────────────────────────────────
   // Mudou o filtro → volta para a primeira página (a página 7 do resultado antigo
@@ -611,7 +631,9 @@ export default function Logbook() {
                 </div>
               )}
               <div className="space-y-2">
-                {grupo.voos.map(f => <CartaoVoo key={f.id} voo={f} />)}
+                {grupo.voos.map(f => (
+                  <CartaoVoo key={f.id} voo={f} cidades={cidadePorIcao} comCidades />
+                ))}
               </div>
             </section>
           ))}

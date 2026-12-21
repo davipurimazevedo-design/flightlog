@@ -39,6 +39,20 @@ class AirportOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class AirportCity(BaseModel):
+    """Só o necessário para escrever "Campo Grande → Brasília" numa lista.
+
+    O logbook mostra dezenas de voos por tela e precisa do nome da cidade de
+    cada ponta. Mandar o AirportOut inteiro (coordenadas, IATA, país) seria
+    carregar o triplo de bytes para usar um campo.
+    """
+    icao: str
+    city: Optional[str]
+    name: str
+
+    model_config = {"from_attributes": True}
+
+
 class FlightCreate(BaseModel):
     date: datetime
     origin_icao: str

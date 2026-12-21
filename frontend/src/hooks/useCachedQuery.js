@@ -95,6 +95,19 @@ export function configurarPersistencia(usuarioId) {
         localStorage.removeItem(k)
         continue
       }
+      /*
+       * Descarta lixo que já esteja gravado no aparelho.
+       *
+       * A API só devolve objeto ou lista. Uma string aqui veio de um portal
+       * cativo ou proxy que respondeu HTML com status 200 -- hoje o axios
+       * barra isso na entrada (ver api.js), mas quem foi afetado antes da
+       * correção tem o HTML no disco, e sem esta linha continuaria com o app
+       * quebrado a cada abertura, sem nenhum caminho de saída pela interface.
+       */
+      if (typeof bruto.data !== 'object' || bruto.data === null) {
+        localStorage.removeItem(k)
+        continue
+      }
       // ts antigo de propósito: força a revalidação na primeira leitura.
       cache.set(chave, { data: bruto.data, ts: 0 })
     }

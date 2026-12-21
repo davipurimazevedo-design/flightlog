@@ -4,9 +4,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import case
 from sqlalchemy.orm import Session
 from database import get_db
-from models import Airport, Profile
-from schemas import AirportOut
-from auth import require_admin
+from models import Airport, Flight, Profile
+from schemas import AirportCity, AirportOut
+from auth import require_active, require_admin
 import httpx
 
 router = APIRouter(prefix="/airports", tags=["airports"])
@@ -196,6 +196,36 @@ async def lookup_airport(icao: str, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(obj)
     return obj
+
+
+@router.get("/used", response_model=list[AirportCity])
+def airports_used(
+    db: Session = Depends(get_db),
+    owner: Profile | None = Depends(require_active),
+):
+    """Os aeródromos que aparecem nos voos de quem pergunta, com a cidade.
+
+    Serve ao logbook, que mostra "Campo Grande → Brasília" em vez de dois
+    códigos. A alternativa era pôr a cidade dentro de cada voo, mas aí a
+    mesma string viria repetida em cada linha da página -- e o aeródromo de
+    um piloto se repete muito. Aqui vem uma vez cada, e o cliente cruza.
+
+    ATENÇÃO: declarado ANTES de /{icao}. O FastAPI casa as rotas na ordem em
+    que são declaradas; depois dele, "used" seria lido como um código ICAO.
+    """
+    consulta = db.query(Flight.origin_icao, Flight.destination_icao)
+    if owner:
+        consulta = consulta.filter(Flight.owner_id == owner.id)
+
+    usados = set()
+    for origem, destino in consulta.limit(10000).all():
+        usados.add(origem)
+        usados.add(destino)
+
+    if not usados:
+        return []
+
+    return db.query(Airport).filter(Airport.icao.in_(usados)).order_by(Airport.icao).all()
 
 
 @router.get("/{icao}", response_model=AirportOut)
