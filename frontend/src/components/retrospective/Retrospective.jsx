@@ -9,6 +9,7 @@ import { buildYearRange, buildMonthRange, MONTH_LABELS } from '../../lib/periods
 import { minutesToHHMM, hoursToHHMM, fmtDateBR } from '../../lib/utils'
 import { useAuth } from '../../context/AuthContext'
 import { buildRetroCard, downloadBlob } from './retroCard'
+import { useToast } from '../Toast'
 import { prepareScene } from './videoRenderer'
 import { renderVideo, detectEncoder } from './encodeVideo'
 
@@ -88,7 +89,9 @@ export default function Retrospective({ open, onClose }) {
 
   const [revealed, setRevealed] = useState(0)
   const [playing, setPlaying] = useState(false)
+  const toast = useToast()
   const [saving, setSaving] = useState(false)
+  const [sharing, setSharing] = useState(false)
   const [canVideo, setCanVideo] = useState(false)
   const [videoStage, setVideoStage] = useState('idle')   // idle|preparing|encoding|ready|error
   const [videoProgress, setVideoProgress] = useState(0)
@@ -233,12 +236,20 @@ export default function Retrospective({ open, onClose }) {
 
   const summary = data?.summary ?? {}
 
-  const handleDownload = async () => {
-    setSaving(true)
-    try {
+  const nomeDoCard = () =>
+    `flightlog-retrospectiva-${periodLabel.replace(/\s+/g, '-').toLowerCase()}.png`
+
+  /*
+   * Gera o card uma vez; baixar e compartilhar partem daqui.
+   *
+   * Estava embutido no handler de download, então o botão de compartilhar
+   * teria de repetir as mesmas trinta linhas de estatística -- e as duas
+   * cópias sairiam de sincronia na primeira vez que um número mudasse.
+   */
+  const gerarCard = async () =>
       // O card renderiza o próprio mapa no tamanho dele (ver mapScene). Usar uma foto
       // do mapa da tela cortava as rotas em telas estreitas, como as de iPhone.
-      const blob = await buildRetroCard({
+      buildRetroCard({
         periodLabel,
         pilotName: profile?.full_name || '',
         flights: data.flights,
@@ -254,12 +265,46 @@ export default function Retrospective({ open, onClose }) {
             : '',
         },
       })
-      if (blob) {
-        const slug = periodLabel.replace(/\s+/g, '-').toLowerCase()
-        downloadBlob(blob, `flightlog-retrospectiva-${slug}.png`)
-      }
+
+  const handleDownload = async () => {
+    setSaving(true)
+    try {
+      const blob = await gerarCard()
+      if (blob) downloadBlob(blob, nomeDoCard())
     } finally {
       setSaving(false)
+    }
+  }
+
+  /*
+   * Compartilhar o card.
+   *
+   * O vídeo já tinha botão próprio; o card só dava para baixar e depois achar
+   * o arquivo na pasta de downloads para então mandar para alguém. No celular
+   * -- que é onde uma retrospectiva é compartilhada -- isso são três passos
+   * fora do app.
+   *
+   * `canShare({files})` é a pergunta certa: `navigator.share` existe em
+   * navegadores que não aceitam arquivo, e lá a chamada falharia depois de a
+   * pessoa já ter esperado o card renderizar. Sem suporte, baixa -- que é
+   * exatamente o que o botão antigo fazia.
+   */
+  const compartilharCard = async () => {
+    setSharing(true)
+    try {
+      const blob = await gerarCard()
+      if (!blob) return
+      const arquivo = new File([blob], nomeDoCard(), { type: 'image/png' })
+      if (navigator.canShare?.({ files: [arquivo] })) {
+        await navigator.share({ files: [arquivo], title: `Retrospectiva ${periodLabel}` })
+      } else {
+        downloadBlob(blob, nomeDoCard())
+      }
+    } catch (e) {
+      // AbortError = a pessoa fechou a folha de compartilhamento. Não é falha.
+      if (e?.name !== 'AbortError') toast('Não consegui compartilhar o card.', 'error')
+    } finally {
+      setSharing(false)
     }
   }
 
@@ -570,9 +615,13 @@ export default function Retrospective({ open, onClose }) {
                   )}
 
                   <div className="flex flex-wrap gap-2">
-                    <button onClick={handleDownload} disabled={saving}
+                    <button onClick={compartilharCard} disabled={sharing || saving}
                       className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-4 py-2.5 rounded-lg text-sm font-medium transition-colors">
-                      <Download size={16} /> {saving ? 'Gerando...' : 'Baixar card PNG'}
+                      <Share2 size={16} /> {sharing ? 'Preparando card…' : 'Compartilhar card'}
+                    </button>
+                    <button onClick={handleDownload} disabled={saving || sharing}
+                      className="inline-flex items-center gap-2 bg-white/5 hover:bg-white/10 disabled:opacity-50 text-slate-200 border border-white/10 px-4 py-2.5 rounded-lg text-sm transition-colors">
+                      <Download size={15} /> {saving ? 'Gerando…' : 'Baixar PNG'}
                     </button>
                     <button onClick={reset}
                       className="inline-flex items-center gap-2 bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 px-4 py-2.5 rounded-lg text-sm transition-colors">
