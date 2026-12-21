@@ -6,7 +6,7 @@ from models import Flight, Airport, Aircraft, Profile
 from schemas import FlightCreate, FlightOut, ImportRequest, Stats
 from auth import require_active
 from typing import Optional
-from datetime import datetime
+from datetime import datetime, timedelta
 from collections import defaultdict
 
 import importer
@@ -58,6 +58,18 @@ def haversine_nm(orig, dest) -> float:
     return R * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
 
 
+# Nenhuma perna de avião dura 24 horas. O teto existe para pegar um artefato
+# concreto: o formulário somava um dia quando o pouso era IGUAL à decolagem, e
+# o resultado -- exatamente 24:00 -- passava pela checagem abaixo, porque o
+# pouso ficava legitimamente depois da decolagem. A causa foi corrigida no
+# formulário; isto é a rede, que vale também para a importação e para o bot.
+#
+# Escolhido em 24h, e não num valor "razoável" como 12h, de propósito: 24h é
+# impossível para qualquer aeronave, então o limite não depende de julgamento e
+# não recusa registro legítimo nenhum. (Base local: 82 voos, o mais longo 04:05.)
+DURACAO_MAXIMA = timedelta(hours=24)
+
+
 def _validate_times(payload: FlightCreate):
     """Pouso deve ser depois da decolagem. Voos que cruzam meia-noite chegam aqui
     com o arrival_time já no dia seguinte (frontend e bot fazem esse ajuste)."""
@@ -65,6 +77,14 @@ def _validate_times(payload: FlightCreate):
         raise HTTPException(
             status_code=400,
             detail="O horário de pouso deve ser depois do horário de decolagem.",
+        )
+    if payload.arrival_time - payload.departure_time >= DURACAO_MAXIMA:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "Duração de 24 horas ou mais. Confira os horários: "
+                "pouso igual à decolagem costuma ser a causa."
+            ),
         )
 
 

@@ -64,6 +64,7 @@ class FlightCreate(BaseModel):
         return v
 
 
+
 class FlightOut(BaseModel):
     id: int
     date: datetime

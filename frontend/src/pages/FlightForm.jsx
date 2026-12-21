@@ -5,7 +5,7 @@ import { getAircraft, searchAirports, createFlight, updateFlight, getFlight } fr
 import { useDebounce } from '../hooks/useDebounce'
 import { useCachedQuery, invalidateCache } from '../hooks/useCachedQuery'
 import { useToast } from '../components/Toast'
-import { aircraftLabel } from '../lib/utils'
+import { aircraftLabel, duracaoDaPerna, minutesToHHMM } from '../lib/utils'
 
 const todayStr = () => new Date().toISOString().slice(0, 10)
 // Bug fix: usa hora UTC, não local (evita diferença de 3h para UTC-3)
@@ -65,7 +65,7 @@ export default function FlightForm() {
   }, [debouncedDest])
 
   useEffect(() => {
-    // Pré-preenchimento vindo de "Registrar volta" (FlightDetail)
+    // Pré-preenchimento vindo de "Registrar próxima perna" (FlightDetail)
     const prefill = location.state?.prefill
     if (!isEdit && prefill) {
       setForm(p => ({ ...p, ...prefill }))
@@ -98,9 +98,60 @@ export default function FlightForm() {
 
   const set = (key, val) => setForm(p => ({ ...p, [key]: val }))
 
+  /*
+   * Digitar o ICAO preenche o campo de verdade.
+   *
+   * Antes a caixa de texto só alimentava a BUSCA: `form.origin_icao` e
+   * `form.destination_icao` só eram preenchidos ao clicar numa sugestão. Quem
+   * digitasse "SBBR" inteiro e salvasse mandava string vazia para a API e
+   * tomava erro do servidor, com o código bem ali na tela.
+   *
+   * Agora o texto digitado vai para os dois lugares; a sugestão continua
+   * funcionando e serve para quem não lembra o código.
+   */
+  const setAeroporto = (campo, setBusca) => (texto) => {
+    const v = texto.toUpperCase()
+    setBusca(v)
+    set(campo, v)
+  }
+  const mudarOrigem = setAeroporto('origin_icao', setOriginSearch)
+  const mudarDestino = setAeroporto('destination_icao', setDestSearch)
+
+
+  /*
+   * O que ainda falta para o voo poder ser salvo.
+   *
+   * Antes "Registrar Voo" nascia habilitado com o formulário vazio: o clique
+   * só produzia o erro do navegador no primeiro campo `required`, sem dizer
+   * quantos outros faltavam. Agora a lista é calculada num lugar só e serve
+   * para duas coisas: travar o botão e dizer o que falta.
+   */
+  const duracao = duracaoDaPerna(form.date, form.departure_time, form.arrival_time)
+
+  const faltando = []
+  if (!form.date) faltando.push('data')
+  if (!/^[A-Z]{2}[A-Z0-9]{2}$/.test((form.origin_icao || '').toUpperCase())) faltando.push('origem')
+  if (!/^[A-Z]{2}[A-Z0-9]{2}$/.test((form.destination_icao || '').toUpperCase())) faltando.push('destino')
+  if (!form.aircraft_id) faltando.push('aeronave')
+  if (!form.departure_time) faltando.push('decolagem')
+  if (!form.arrival_time) faltando.push('pouso')
+
+  // O erro de duração entra separado: não é campo "faltando", é campo
+  // preenchido de um jeito que não forma um voo.
+  const podeSalvar = faltando.length === 0 && !duracao.erro && duracao.minutos > 0
+
+
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
+
+    // Segunda trava, além do botão desabilitado: o Enter num campo de texto
+    // envia o formulário sem passar pelo clique no botão.
+    if (!podeSalvar) {
+      setError(duracao.erro || `Faltam dados do voo: ${faltando.join(', ')}.`)
+      return
+    }
+
     setLoading(true)
     try {
       // Combina data (yyyy-MM-dd) + hora (HH:mm) em ISO UTC
@@ -109,8 +160,10 @@ export default function FlightForm() {
       const depISO = toISO(form.date, form.departure_time)
       let arrDate = form.date
 
-      // Bug fix: se o pouso for antes da decolagem (voo passa meia-noite), avança 1 dia
-      if (form.arrival_time <= form.departure_time) {
+      // Travessia de meia-noite: pouso ESTRITAMENTE antes da decolagem avança
+      // um dia. Com `<=`, como estava, pouso igual à decolagem virava um voo de
+      // 24:00 — e era exatamente o que "Registrar volta" preenchia.
+      if (form.arrival_time < form.departure_time) {
         const next = new Date(`${form.date}T00:00:00Z`)
         next.setUTCDate(next.getUTCDate() + 1)
         arrDate = next.toISOString().slice(0, 10)
@@ -200,7 +253,7 @@ export default function FlightForm() {
                 className={inputCls + ' uppercase'}
                 placeholder="SBGR"
                 value={originSearch}
-                onChange={e => setOriginSearch(e.target.value)}
+                onChange={e => mudarOrigem(e.target.value)}
                 required
               />
               {originResults.length > 0 && (
@@ -224,7 +277,7 @@ export default function FlightForm() {
                 className={inputCls + ' uppercase'}
                 placeholder="SBSP"
                 value={destSearch}
-                onChange={e => setDestSearch(e.target.value)}
+                onChange={e => mudarDestino(e.target.value)}
                 required
               />
               {destResults.length > 0 && (
@@ -248,22 +301,17 @@ export default function FlightForm() {
         <div className="bg-surface border border-white/10 rounded-xl p-5 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-slate-300 uppercase tracking-wider">Tempos</h2>
-            {/* Preview do tempo de voo calculado */}
-            {(() => {
-              if (!form.departure_time || !form.arrival_time) return null
-              let dep = new Date(`${form.date}T${form.departure_time}:00Z`)
-              let arr = new Date(`${form.date}T${form.arrival_time}:00Z`)
-              if (arr <= dep) arr = new Date(arr.getTime() + 86400000) // passa meia-noite
-              const diffMin = Math.round((arr - dep) / 60000)
-              if (diffMin <= 0) return null
-              const hh = String(Math.floor(diffMin / 60)).padStart(2, '0')
-              const mm = String(diffMin % 60).padStart(2, '0')
-              return (
-                <span className="text-xs text-blue-300 font-mono bg-blue-500/10 border border-blue-500/20 px-2.5 py-1 rounded-lg">
-                  ⏱ {hh}:{mm}
-                </span>
-              )
-            })()}
+            {/* Duração ao vivo — mesma função que decide se dá para salvar, para
+                que o badge nunca mostre um número que o envio recusaria. */}
+            {duracao.erro ? (
+              <span className="text-xs text-red-300 bg-red-500/10 border border-red-500/30 px-2.5 py-1 rounded-lg">
+                {duracao.erro}
+              </span>
+            ) : duracao.minutos ? (
+              <span className="text-xs text-blue-300 bg-blue-500/10 border border-blue-500/20 px-2.5 py-1 rounded-lg">
+                ⏱ {minutesToHHMM(duracao.minutos)}
+              </span>
+            ) : null}
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
             <div className="col-span-2 sm:col-span-1">
@@ -280,9 +328,11 @@ export default function FlightForm() {
               <label className={labelCls}>Decolagem (UTC)</label>
               <input
                 type="time"
+                inputMode="numeric"
                 className={inputCls}
                 value={form.departure_time}
                 onChange={e => set('departure_time', e.target.value)}
+                aria-invalid={Boolean(duracao.erro)}
                 required
               />
             </div>
@@ -290,9 +340,11 @@ export default function FlightForm() {
               <label className={labelCls}>Pouso (UTC)</label>
               <input
                 type="time"
+                inputMode="numeric"
                 className={inputCls}
                 value={form.arrival_time}
                 onChange={e => set('arrival_time', e.target.value)}
+                aria-invalid={Boolean(duracao.erro)}
                 required
               />
             </div>
@@ -364,14 +416,23 @@ export default function FlightForm() {
           />
         </div>
 
-        <div className="flex gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <button
             type="submit"
-            disabled={loading}
-            className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-6 py-2.5 rounded-lg text-sm font-medium transition-colors"
+            disabled={loading || !podeSalvar}
+            className="bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed text-white px-6 py-2.5 rounded-lg text-sm font-medium transition-colors"
           >
             {loading ? 'Salvando...' : isEdit ? 'Atualizar Voo' : 'Registrar Voo'}
           </button>
+          {/*
+            Botão desabilitado sem explicação é pior do que botão habilitado que
+            falha: o piloto fica procurando o que está errado. Esta linha diz.
+          */}
+          {!podeSalvar && !loading && (
+            <span className="text-xs text-muted-foreground" role="status">
+              {duracao.erro || `Falta preencher: ${faltando.join(', ')}.`}
+            </span>
+          )}
           <button
             type="button"
             onClick={() => navigate(-1)}

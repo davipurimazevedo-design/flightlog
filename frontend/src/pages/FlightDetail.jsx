@@ -92,19 +92,33 @@ export default function FlightDetail() {
     navigate('/logbook')
   }
 
-  // "Registrar volta": abre o form com a rota INVERTIDA, mesma aeronave e data,
-  // decolagem = pouso da ida (turnaround). O piloto só ajusta os horários.
-  const handleReturnLeg = () => {
-    const arrHHMM = fmtTimeHHMM(flight.arrival_time)
+  /*
+   * "Registrar próxima perna".
+   *
+   * Antes isto se chamava "Registrar volta" e INVERTIA a rota, preenchendo o
+   * destino com a origem do voo anterior. Na operação real quase nunca é uma
+   * volta: decola-se para outro aeroporto. Presumir o retorno punha um destino
+   * errado no campo, pronto para ser salvo por engano.
+   *
+   * E herdava os HORÁRIOS, com decolagem e pouso iguais (ambos o pouso da ida).
+   * Combinado com a comparação `<=` do formulário, isso virava um voo de 24:00
+   * que dava para salvar. Agora os horários não são herdados: são o único dado
+   * que o piloto obrigatoriamente tem de informar.
+   *
+   * Herdados e editáveis: origem (= destino da perna anterior), data, aeronave,
+   * função, regras e período.
+   */
+  const handleProximaPerna = () => {
     navigate('/new-flight', {
       state: {
         prefill: {
           date: flight.date.slice(0, 10),
           origin_icao: flight.destination_icao,
-          destination_icao: flight.origin_icao,
+          destination_icao: '',
           aircraft_id: String(flight.aircraft_id),
-          departure_time: arrHHMM,
-          arrival_time: arrHHMM,
+          role: flight.role || 'PIC',
+          flight_rules: flight.flight_rules || 'VFR',
+          day_night: flight.day_night || 'DAY',
         },
       },
     })
@@ -182,11 +196,11 @@ export default function FlightDetail() {
           {/* Ações */}
           <div className="flex flex-wrap gap-2">
             <button
-              onClick={handleReturnLeg}
+              onClick={handleProximaPerna}
               className="flex items-center gap-2 px-4 py-2 rounded-lg bg-green-600/20 hover:bg-green-600/30 border border-green-500/30 text-green-400 text-sm font-medium transition-colors"
-              title="Criar o voo de volta com a rota invertida"
+              title={`Novo voo partindo de ${flight.destination_icao}, com destino em branco`}
             >
-              <ArrowLeftRight size={14} /> Registrar volta
+              <ArrowLeftRight size={14} /> Registrar próxima perna
             </button>
             <button
               onClick={() => navigate(`/edit-flight/${id}`)}

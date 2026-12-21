@@ -25,6 +25,44 @@ export function durationHHMM(depISO, arrISO) {
   return minutesToHHMM((new Date(arrISO) - new Date(depISO)) / 60000)
 }
 
+/**
+ * Duração de uma perna a partir dos campos do formulário (data + dois HH:MM).
+ *
+ * ESTE HELPER EXISTE POR CAUSA DE UM BUG REAL. A correção de travessia de
+ * meia-noite estava escrita como `if (pouso <= decolagem) avança um dia`, em
+ * DUAS cópias — o badge de duração e o monta-payload do envio. Com pouso IGUAL
+ * à decolagem (que é o que "Registrar volta" preenchia, herdando o mesmo
+ * horário nos dois campos), a comparação `<=` avançava o dia e produzia um voo
+ * de 24:00 — que o formulário mostrava no badge e deixava salvar.
+ *
+ * Agora a comparação é `<` estrita e a igualdade é tratada como o que é: um
+ * campo que o piloto ainda não preencheu, não um voo de um dia inteiro.
+ *
+ * @returns {{minutos: number|null, erro: string|null}} `minutos` nulo quando
+ *          falta campo ou há erro; `erro` com a mensagem pronta para a tela.
+ */
+export function duracaoDaPerna(data, decolagem, pouso) {
+  if (!data || !decolagem || !pouso) return { minutos: null, erro: null }
+
+  if (decolagem === pouso) {
+    return { minutos: null, erro: 'O pouso não pode ser igual à decolagem.' }
+  }
+
+  const dep = new Date(`${data}T${decolagem}:00Z`)
+  let arr = new Date(`${data}T${pouso}:00Z`)
+  if (Number.isNaN(dep.getTime()) || Number.isNaN(arr.getTime())) {
+    return { minutos: null, erro: 'Horário inválido.' }
+  }
+
+  // Pouso ANTES da decolagem: o voo cruzou a meia-noite. Estritamente antes —
+  // a igualdade já saiu acima.
+  if (arr < dep) arr = new Date(arr.getTime() + 86400000)
+
+  const minutos = Math.round((arr - dep) / 60000)
+  if (minutos <= 0) return { minutos: null, erro: 'Duração inválida.' }
+  return { minutos, erro: null }
+}
+
 /** Duração entre dois timestamps ISO → minutos (int) — para somar totais */
 export function flightDurationMinutes(depISO, arrISO) {
   return Math.round((new Date(arrISO) - new Date(depISO)) / 60000)

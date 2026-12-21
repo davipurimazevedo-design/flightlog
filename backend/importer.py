@@ -181,10 +181,17 @@ def ler_csv(texto: str, aeronaves_por_matricula: dict[str, int],
             hc, mc = _parse_hora(campo(linha, "pouso"))
             partida = data.replace(hour=hp, minute=mp)
             chegada = data.replace(hour=hc, minute=mc)
-            # Pousou "antes" de decolar: o voo cruzou a meia-noite. O CSV so
+            # Pousou ANTES de decolar: o voo cruzou a meia-noite. O CSV so
             # traz a hora, nao a data do pouso, entao o dia seguinte e a unica
             # leitura possivel.
-            if chegada <= partida:
+            #
+            # A comparacao e `<` estrita. Com `<=`, como estava, uma linha com
+            # pouso IGUAL a decolagem virava um voo de 24 horas importado em
+            # silencio. Igualdade nao e travessia de meia-noite: e planilha
+            # errada, e vira erro da linha para o piloto corrigir.
+            if chegada == partida:
+                raise ValueError("pouso igual a decolagem")
+            if chegada < partida:
                 chegada += timedelta(days=1)
 
             matricula = campo(linha, "matricula").upper()

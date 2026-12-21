@@ -403,3 +403,41 @@ def test_detailed_stats_rotula_meses_em_portugues(client_with_seed, sample_fligh
     for m in meses:
         assert m["label"][:3] in ("jan", "fev", "mar", "abr", "mai", "jun",
                                   "jul", "ago", "set", "out", "nov", "dez"), m["label"]
+
+
+# ── Duração impossível ────────────────────────────────────────────────────────
+
+def test_recusa_voo_de_24_horas(client_with_seed, sample_flight_payload):
+    """O artefato concreto do bug do formulário.
+
+    "Registrar volta" herdava o MESMO horário em decolagem e pouso, e a
+    correção de meia-noite (escrita com `<=`) somava um dia. O resultado era um
+    voo de exatamente 24:00 que passava pela checagem de ordem, porque o pouso
+    ficava mesmo depois da decolagem.
+    """
+    payload = dict(sample_flight_payload)
+    payload["departure_time"] = "2026-12-16T17:35:00Z"
+    payload["arrival_time"] = "2026-12-17T17:35:00Z"   # exatamente 24h depois
+
+    r = client_with_seed[0].post("/flights/", json=payload)
+    assert r.status_code == 400
+    assert "24 horas" in r.json()["detail"]
+
+
+def test_aceita_voo_longo_porem_possivel(client_with_seed, sample_flight_payload):
+    """O teto é 24h de propósito, não um valor "razoável": não pode recusar
+    registro legítimo. 23h59 é absurdo na prática, mas é decisão do piloto."""
+    payload = dict(sample_flight_payload)
+    payload["departure_time"] = "2026-12-16T00:00:00Z"
+    payload["arrival_time"] = "2026-12-16T23:59:00Z"
+
+    assert client_with_seed[0].post("/flights/", json=payload).status_code in (200, 201)
+
+
+def test_recusa_pouso_igual_a_decolagem(client_with_seed, sample_flight_payload):
+    payload = dict(sample_flight_payload)
+    payload["departure_time"] = "2026-12-16T17:35:00Z"
+    payload["arrival_time"] = "2026-12-16T17:35:00Z"
+
+    r = client_with_seed[0].post("/flights/", json=payload)
+    assert r.status_code == 400

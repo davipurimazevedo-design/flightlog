@@ -180,3 +180,26 @@ def test_arquivo_vazio_nao_quebra(client_with_seed):
     client, _ = client_with_seed
     d = client.post("/flights/import", json={"csv": "", "dry_run": True}).json()
     assert d["total"] == 0 and d["validos"] == 0
+
+
+def test_importacao_recusa_pouso_igual_a_decolagem(client_with_seed):
+    """Igualdade não é travessia de meia-noite.
+
+    Com `<=`, uma linha de planilha com os dois horários iguais virava um voo
+    de 24 horas importado em silêncio. Agora é erro da linha, e as linhas boas
+    do mesmo lote continuam passando.
+    """
+    client, _ = client_with_seed
+    conteudo = csv_de(
+        linha(),                                              # ok
+        linha(data="11/06/2026", dep="17:35Z", arr="17:35Z"),  # pouso = decolagem
+    )
+
+    r = client.post("/flights/import", json={"csv": conteudo, "dry_run": True})
+
+    assert r.status_code == 200
+    corpo = r.json()
+    assert corpo["validos"] == 1
+    assert corpo["erros"] == 1
+    ruim = [l for l in corpo["linhas"] if l["status"] == "erro"][0]
+    assert "igual" in ruim["mensagem"].lower()
