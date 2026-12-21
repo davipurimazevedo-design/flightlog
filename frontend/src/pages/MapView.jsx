@@ -16,6 +16,7 @@ import { MapSkeleton } from '../components/Skeleton'
 import { useToast } from '../components/Toast'
 import { minutesToHHMM as toHHMM } from '../lib/utils'
 import { PERIODS, buildRange } from '../lib/periods'
+import { useFiltrosNaUrl } from '../hooks/useFiltrosNaUrl'
 
 /**
  * Componente interno ao <Map> que escuta o mousemove nativo do MapLibre.
@@ -87,13 +88,20 @@ export default function MapView() {
   const [mousePos, setMousePos] = useState(null)
   const containerRef = useRef(null)
   const toast = useToast()
-  const [period, setPeriod]         = useState('all')
-  const [customFrom, setCustomFrom] = useState('')
-  const [customTo, setCustomTo]     = useState('')
+  // Período na URL e na sessão: voltar ao mapa devolve o recorte escolhido.
+  const [filtros, setFiltros] = useFiltrosNaUrl('mapa', {
+    periodo: 'all', de: '', ate: '',
+  })
+  const period = filtros.periodo
+  const setPeriod = v => setFiltros({ periodo: v })
+  const [customFrom, setCustomFrom] = useState(filtros.de)
+  const [customTo, setCustomTo]     = useState(filtros.ate)
 
   // O período que está NO AR, separado do que está digitado nos campos de data:
   // em "personalizado" a busca só acontece quando o usuário clica em Aplicar.
-  const [applied, setApplied] = useState({ period: 'all', from: '', to: '' })
+  const [applied, setApplied] = useState({
+    period: filtros.periodo, from: filtros.de, to: filtros.ate,
+  })
 
   const periodParams = (pid, from, to) =>
     pid === 'custom'
@@ -116,10 +124,16 @@ export default function MapView() {
 
   // Trocar de botão de período busca na hora; "personalizado" espera o Aplicar.
   useEffect(() => {
-    if (period !== 'custom') setApplied({ period, from: '', to: '' })
+    if (period !== 'custom') {
+      setApplied({ period, from: '', to: '' })
+      setFiltros({ de: '', ate: '' })
+    }
   }, [period])
 
-  const applyCustom = () => setApplied({ period: 'custom', from: customFrom, to: customTo })
+  const applyCustom = () => {
+    setApplied({ period: 'custom', from: customFrom, to: customTo })
+    setFiltros({ periodo: 'custom', de: customFrom, ate: customTo })
+  }
 
   // Aeroportos únicos para markers
   const airports = {}

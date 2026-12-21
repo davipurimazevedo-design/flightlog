@@ -16,7 +16,7 @@ describe('SplashScreen', () => {
   it('a mensagem evolui com o tempo de espera (cold start do backend)', () => {
     vi.useFakeTimers()
     render(<SplashScreen />)
-    expect(screen.getByText('Carregando...')).toBeInTheDocument()
+    expect(screen.getByText('Abrindo seu logbook...')).toBeInTheDocument()
 
     act(() => { vi.advanceTimersByTime(4000) })
     expect(screen.getByText('Conectando ao servidor...')).toBeInTheDocument()

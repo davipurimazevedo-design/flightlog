@@ -29,16 +29,8 @@ export default function Login() {
       title="Entrar"
       subtitle="Acesse seu logbook"
       footer={
-        <>
-          <div>Não tem conta? <Link to="/signup" className="text-blue-400 hover:underline">Cadastre-se</Link></div>
-          {/* Antes os termos só eram alcançáveis a partir do Cadastro: quem já
-              tinha conta não tinha por onde reler o que aceitou. */}
-          <div className="mt-4 text-xs text-muted-dim flex items-center justify-center gap-3">
-            <Link to="/termos" className="hover:text-slate-300">Termos de Uso</Link>
-            <span className="text-slate-700">·</span>
-            <Link to="/privacidade" className="hover:text-slate-300">Privacidade</Link>
-          </div>
-        </>
+        /* Termos, privacidade e versão vêm do AuthShell, para toda tela de auth. */
+        <div>Não tem conta? <Link to="/signup" className="text-blue-400 hover:underline">Cadastre-se</Link></div>
       }
     >
       <form onSubmit={handleSubmit}>

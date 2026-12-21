@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef, useMemo } from 'react'
 import { getFlights, countFlights, deleteFlight, getAircraft } from '../api'
 import { Trash2, Pencil, ChevronUp, ChevronDown, ChevronsUpDown, Search, X, FileDown, SlidersHorizontal, Upload } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
@@ -10,7 +10,9 @@ import { useCachedQuery, invalidateCache } from '../hooks/useCachedQuery'
 import { LogbookSkeleton } from '../components/Skeleton'
 import ImportModal from '../components/ImportModal'
 
-import { minutesToHHMM as toHHMM, fmtDateBR, fmtTimeHHMM, flightDurationMinutes, aircraftLabel } from '../lib/utils'
+import { minutesToHHMM as toHHMM, fmtDateBR, fmtTimeHHMM, flightDurationMinutes, aircraftLabel, chaveMes, fmtMesAno } from '../lib/utils'
+import { useFiltrosNaUrl } from '../hooks/useFiltrosNaUrl'
+import CartaoVoo from '../components/CartaoVoo'
 
 const PAGE_SIZE = 20
 
@@ -28,18 +30,27 @@ export default function Logbook() {
   const [importOpen, setImportOpen] = useState(false)
 
   // ── Filtros ──────────────────────────────────────────────────────────────
-  const [search, setSearch]             = useState('')
-  const [dateFrom, setDateFrom]         = useState('')
-  const [dateTo, setDateTo]             = useState('')
-  const [aircraftId, setAircraftId]     = useState('')
-  const [showFilters, setShowFilters]   = useState(false)
+  // Vão para a URL e para a sessão: abrir um voo e voltar não apaga mais o
+  // que a pessoa estava garimpando.
+  const [filtros, setFiltros] = useFiltrosNaUrl('logbook', {
+    busca: '', de: '', ate: '', aeronave: '', ordem: 'date', dir: 'desc',
+  })
+  const { busca: search, de: dateFrom, ate: dateTo, aeronave: aircraftId } = filtros
+  const setSearch     = v => setFiltros({ busca: v })
+  const setDateFrom   = v => setFiltros({ de: v })
+  const setDateTo     = v => setFiltros({ ate: v })
+  const setAircraftId = v => setFiltros({ aeronave: v })
+
+  const [showFilters, setShowFilters] = useState(false)
 
   // Debounce: só dispara a busca 400ms após parar de digitar
   const debouncedSearch = useDebounce(search, 400)
 
   // ── Ordenação ─────────────────────────────────────────────────────────────
-  const [sortBy, setSortBy]   = useState('date')
-  const [sortDir, setSortDir] = useState('desc')
+  const sortBy  = filtros.ordem
+  const sortDir = filtros.dir
+  const setSortBy  = v => setFiltros({ ordem: v })
+  const setSortDir = v => setFiltros({ dir: v })
 
   // ── Paginação ─────────────────────────────────────────────────────────────
   const [page, setPage]                 = useState(1)
@@ -84,6 +95,13 @@ export default function Logbook() {
   const loading = flightsQuery.loading
   const totalFlights = countQuery.data?.total ?? 0
   const totalMinutes = countQuery.data?.total_minutes ?? 0
+  /*
+   * Na primeira visita a contagem ainda não chegou, e os `?? 0` acima faziam a
+   * tela anunciar "0 voos · Total 00:00" por um instante — um número errado,
+   * que é pior do que número nenhum para quem abre o próprio diário de bordo.
+   * Enquanto não há resposta nem cache, o lugar fica reservado em branco.
+   */
+  const contagemPronta = countQuery.data != null
   const totalPages = Math.max(1, Math.ceil(totalFlights / PAGE_SIZE))
 
   // Lista de aeronaves do filtro — mesma chave do formulário de voo.
@@ -297,15 +315,49 @@ export default function Logbook() {
   }
 
   const clearFilters = () => {
-    setSearch('')
-    setDateFrom('')
-    setDateTo('')
-    setAircraftId('')
+    setFiltros({ busca: '', de: '', ate: '', aeronave: '' })
     setPage(1)
   }
 
   const activeCount = [search, dateFrom, dateTo, aircraftId].filter(Boolean).length
   const hasFilters = activeCount > 0
+
+  /*
+   * Filtro restaurado abre o painel, uma vez só.
+   *
+   * Não dá para decidir isso no estado inicial: na primeira renderização os
+   * filtros ainda não voltaram da sessão. E não dá para deixar "aberto
+   * enquanto houver filtro", senão o botão Filtros não fecharia nada. Então:
+   * abre quando o primeiro filtro aparece, e daí em diante quem manda é a
+   * pessoa — ver 22 de 82 voos sem enxergar o porquê é que não serve.
+   */
+  const jaAbriuPorFiltro = useRef(false)
+  useEffect(() => {
+    if (jaAbriuPorFiltro.current || !hasFilters) return
+    jaAbriuPorFiltro.current = true
+    setShowFilters(true)
+  }, [hasFilters])
+
+  /*
+   * Os voos da página, fatiados por mês. A fatia respeita a ordem que veio do
+   * servidor — não reordena nada, só insere as divisórias.
+   */
+  const gruposDoMes = useMemo(() => {
+    if (sortBy !== 'date') return [{ chave: 'tudo', titulo: null, voos: flights, minutos: 0 }]
+
+    const grupos = []
+    for (const f of flights) {
+      const chave = chaveMes(f.date)
+      let grupo = grupos[grupos.length - 1]
+      if (!grupo || grupo.chave !== chave) {
+        grupo = { chave, titulo: fmtMesAno(f.date), voos: [], minutos: 0 }
+        grupos.push(grupo)
+      }
+      grupo.voos.push(f)
+      grupo.minutos += flightDurationMinutes(f.departure_time, f.arrival_time)
+    }
+    return grupos
+  }, [flights, sortBy])
 
   const inputCls = "bg-background border border-white/10 rounded-lg px-3 py-1.5 text-white text-sm focus:outline-none focus:border-blue-500 placeholder-slate-500"
   const thCls = "px-5 py-3 text-left cursor-pointer select-none hover:text-white transition-colors whitespace-nowrap"
@@ -317,9 +369,17 @@ export default function Logbook() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-white">Logbook</h1>
-          <p className="text-slate-400 text-sm mt-1">
-            {totalFlights} voo{totalFlights !== 1 ? 's' : ''} · Total {toHHMM(totalMinutes)}
-          </p>
+          {contagemPronta ? (
+            <p className="text-slate-400 text-sm mt-1">
+              {totalFlights} voo{totalFlights !== 1 ? 's' : ''} · Total {toHHMM(totalMinutes)}
+            </p>
+          ) : (
+            <div
+              className="h-5 w-40 mt-1 rounded bg-white/5 animate-pulse"
+              role="status"
+              aria-label="Contando os voos"
+            />
+          )}
         </div>
         <div className="flex flex-wrap gap-2">
           <button
@@ -437,36 +497,34 @@ export default function Logbook() {
         </div>
       ) : (
       <>
-        {/* Mobile: lista de cards (sem scroll lateral) */}
-        <div className="md:hidden bg-surface border border-white/10 rounded-xl divide-y divide-white/5">
-          {flights.map(f => {
-            const diffMin = flightDurationMinutes(f.departure_time, f.arrival_time)
-            return (
-              <div
-                key={f.id}
-                onClick={() => navigate(`/flight/${f.id}`)}
-                className="p-4 active:bg-white/5 cursor-pointer"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="font-mono text-sm">
-                    <span className="text-blue-300">{f.origin_icao}</span>
-                    <span className="text-muted-dim mx-1">→</span>
-                    <span className="text-blue-300">{f.destination_icao}</span>
-                  </div>
-                  <span className="text-white font-semibold font-mono text-sm">{toHHMM(diffMin)}</span>
-                </div>
-                <div className="flex items-center justify-between mt-1.5 text-xs text-slate-400">
-                  <span>
-                    {fmtDateBR(f.date)} · {aircraftLabel(f.aircraft)}
-                  </span>
-                  <span className="font-mono">
-                    {fmtTimeHHMM(f.departure_time)}Z–{fmtTimeHHMM(f.arrival_time)}Z
+        {/*
+          Mobile: cartões agrupados por mês.
+
+          Era uma fita contínua de cartões iguais: rolando 50 voos não dava
+          para saber se ainda era dezembro. Os cabeçalhos de mês dão o ponto
+          de referência, e cada um traz quantos voos e quantas horas tem —
+          que é a pergunta que se faz ao olhar um mês do logbook.
+
+          Só agrupa quando a lista está em ordem de data (o padrão). Ordenada
+          por rota ou por aeronave, um cabeçalho de mês mentiria.
+        */}
+        <div className="md:hidden space-y-5">
+          {gruposDoMes.map(grupo => (
+            <section key={grupo.chave}>
+              {grupo.titulo && (
+                <div className="flex items-baseline justify-between px-1 mb-2">
+                  <h2 className="text-sm font-semibold text-white">{grupo.titulo}</h2>
+                  <span className="text-xs text-muted-dim font-mono">
+                    {grupo.voos.length} · {toHHMM(grupo.minutos)}
                   </span>
                 </div>
+              )}
+              <div className="space-y-2">
+                {grupo.voos.map(f => <CartaoVoo key={f.id} voo={f} />)}
               </div>
-            )
-          })}
-          <div className="p-3 flex items-center justify-between text-xs text-slate-400 bg-white/5">
+            </section>
+          ))}
+          <div className="p-3 flex items-center justify-between text-xs text-slate-400 bg-surface border border-white/10 rounded-xl">
             <span>Total ({totalFlights} voo{totalFlights !== 1 ? 's' : ''})</span>
             <span className="font-mono text-white font-semibold">{toHHMM(totalMinutes)}</span>
           </div>

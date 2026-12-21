@@ -1,0 +1,60 @@
+"""Busca de aeródromos: ordem por relevância e ruído de plataformas.
+
+A checagem de 19/12/2026 relatou duas coisas: digitar "bras" não sugeria
+Brasília, e buscar o ICAO de um aeródromo trazia plataformas marítimas
+(P-07, P-19) logo abaixo do resultado certo. Estes testes fixam o
+comportamento esperado para que não volte.
+"""
+from models import Airport
+
+
+def _aeroporto(db, icao, nome, cidade):
+    ap = Airport(
+        icao=icao, iata=None, name=nome, city=cidade, country="BR",
+        latitude=-15.0, longitude=-47.0,
+    )
+    db.add(ap)
+    db.commit()
+    return ap
+
+
+def test_busca_por_cidade_acha_o_aerodromo(client_with_seed, db):
+    client, _ = client_with_seed
+    _aeroporto(db, "SBBR", "Presidente Juscelino Kubitschek", "Brasília")
+
+    r = client.get("/airports/search", params={"q": "bras"})
+
+    assert r.status_code == 200
+    assert [a["icao"] for a in r.json()] == ["SBBR"]
+
+
+def test_icao_exato_vem_antes_do_resto(client_with_seed, db):
+    client, _ = client_with_seed
+    # Dois registros casam com "SBPA": o próprio e outro que o cita no nome.
+    _aeroporto(db, "SBXX", "Campo auxiliar de SBPA", "Canoas")
+
+    r = client.get("/airports/search", params={"q": "SBPA"})
+
+    assert r.json()[0]["icao"] == "SBPA"
+
+
+def test_plataformas_nao_seguem_o_aerodromo_exato(client_with_seed, db):
+    client, _ = client_with_seed
+    # Nome contém "SBPA" só para entrar no mesmo resultado da busca.
+    _aeroporto(db, "SIP7", "P-07 (apoio SBPA)", "Bacia de Campos")
+    _aeroporto(db, "SIP9", "P-19 (apoio SBPA)", "Bacia de Campos")
+
+    icaos = [a["icao"] for a in client.get("/airports/search", params={"q": "SBPA"}).json()]
+
+    assert icaos == ["SBPA"]
+
+
+def test_plataforma_continua_encontravel_pelo_proprio_nome(client_with_seed, db):
+    """O filtro tira o ruído de uma busca por aeródromo, não apaga a plataforma:
+    quem voa offshore ainda precisa achá-la."""
+    client, _ = client_with_seed
+    _aeroporto(db, "SIP7", "P-07", "Bacia de Campos")
+
+    icaos = [a["icao"] for a in client.get("/airports/search", params={"q": "P-07"}).json()]
+
+    assert "SIP7" in icaos

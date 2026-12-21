@@ -1,5 +1,7 @@
 import { Check } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import Marca from './Marca'
+import { APP_VERSION } from '../version'
 
 /*
  * Três linhas sobre o app, mostradas ao lado do formulário em tela larga.
@@ -56,6 +58,20 @@ export default function AuthShell({ title, subtitle, children, footer }) {
         </div>
 
         {footer && <div className="text-center text-sm text-slate-400 mt-5">{footer}</div>}
+
+        {/*
+          Termos, privacidade e versão em TODAS as telas de auth.
+          Estavam só no Login, escritos à mão ali: quem caía direto em
+          "Esqueci minha senha" não tinha por onde reler o que aceitou, nem
+          como dizer qual versão estava usando ao relatar um problema.
+        */}
+        <div className="mt-6 text-center text-xs text-muted-dim flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+          <Link to="/termos" className="hover:text-slate-300">Termos de Uso</Link>
+          <span className="text-slate-700">·</span>
+          <Link to="/privacidade" className="hover:text-slate-300">Privacidade</Link>
+          <span className="text-slate-700">·</span>
+          <span>v{APP_VERSION}</span>
+        </div>
       </div>
       </div>
     </div>

@@ -23,6 +23,8 @@ import { useAuth } from './context/AuthContext'
 import { usePendingFlights } from './hooks/usePendingFlights'
 import { useToast } from './components/Toast'
 import { markReviewed } from './api'
+import { useCachedQuery } from './hooks/useCachedQuery'
+import { getAircraft } from './api'
 
 // Páginas pesadas em chunks separados (lazy): MapView e FlightDetail puxam o
 // maplibre-gl (~300KB), Statistics puxa o recharts (~180KB). Assim o bundle
@@ -42,6 +44,19 @@ const PageLoader = () => (
 function AppShell() {
   const { pending, dismiss, dismissAll } = usePendingFlights()
   const toast = useToast()
+
+  /*
+   * Aeronaves carregadas assim que o app abre.
+   *
+   * O seletor do formulário de voo nascia desabilitado com "Carregando
+   * aeronaves…", e quem vem registrar um voo quer digitar, não esperar. A
+   * lista é pequena e muda raramente, então buscá-la uma vez no início sai
+   * praticamente de graça.
+   *
+   * A chave é a mesma que o formulário e o filtro do Logbook usam, então o
+   * cache compartilhado entrega a resposta pronta nos três lugares.
+   */
+  useCachedQuery('aircraft', getAircraft)
 
   const handleConfirm = async (id) => {
     try {

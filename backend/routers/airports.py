@@ -1,6 +1,7 @@
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import case
 from sqlalchemy.orm import Session
 from database import get_db
 from models import Airport, Profile
@@ -13,6 +14,24 @@ log = logging.getLogger("uvicorn.error")
 
 # GeoAISWEB WFS — fonte oficial DECEA (sem autenticação)
 GEOAISWEB_WFS = "https://geoaisweb.decea.mil.br/geoserver/wfs"
+
+
+import re
+
+# Um ICAO de aeródromo: quatro caracteres, dois primeiros alfabéticos.
+RE_ICAO = re.compile(r"^[A-Z]{2}[A-Z0-9]{2}$")
+
+# Plataformas marítimas e helipontos de embarcação. O GeoAISWEB devolve essas
+# instalações junto dos aeródromos, e elas acabaram no nosso cache: buscar
+# "SBRJ" trazia o aeroporto certo e, logo abaixo, P-07, P-19 e companhia.
+# Elas são destinos reais para quem voa offshore, então não somem da base --
+# apenas saem de uma busca que já tem um aeródromo exato como resposta.
+RE_PLATAFORMA = re.compile(r"^(P|PCH|PNA|FPSO|SS|NS)[\s-]*\d", re.IGNORECASE)
+
+
+def _eh_plataforma(nome: str | None) -> bool:
+    nome = (nome or "").strip()
+    return bool(RE_PLATAFORMA.match(nome)) or "PLATAFORMA" in nome.upper()
 
 
 def _cql_escape(s: str) -> str:
@@ -108,11 +127,30 @@ async def search_airports(q: str = Query(min_length=2, max_length=60), db: Sessi
     q_clean = q.upper().strip()
 
     # 1. Cache local (DB)
+    #
+    # A ordem importa mais do que parece: antes era "exato primeiro, depois
+    # alfabético por ICAO", o que empurrava o aeroporto que a pessoa quer para
+    # baixo de qualquer coisa cujo nome contivesse o texto. Agora a relevância
+    # é explícita -- ICAO exato, começo de ICAO, começo de cidade, começo de
+    # nome, e só então o resto.
+    relevancia = case(
+        (Airport.icao == q_clean, 0),
+        (Airport.icao.ilike(f"{q_clean}%"), 1),
+        (Airport.city.ilike(f"{q_clean}%"), 2),
+        (Airport.name.ilike(f"{q_clean}%"), 3),
+        else_=4,
+    )
     local = db.query(Airport).filter(
         (Airport.icao.ilike(f"%{q_clean}%")) |
         (Airport.name.ilike(f"%{q_clean}%")) |
         (Airport.city.ilike(f"%{q_clean}%"))
-    ).order_by((Airport.icao == q_clean).desc(), Airport.icao).limit(10).all()
+    ).order_by(relevancia, Airport.icao).limit(10).all()
+
+    # Procurou por um ICAO de aeródromo e ele existe? Então a lista não precisa
+    # de plataformas marítimas atrás dele -- era isso que enchia a sugestão de
+    # P-07 e P-19 depois do resultado certo.
+    if local and RE_ICAO.match(q_clean) and local[0].icao == q_clean:
+        local = [a for a in local if a.icao == q_clean or not _eh_plataforma(a.name)]
 
     if local:
         return local

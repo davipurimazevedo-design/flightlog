@@ -1,4 +1,4 @@
-import { Link, NavLink } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { LayoutDashboard, BookOpen, Map, Plane, PlusCircle, BarChart2, Settings, Shield, LogOut } from 'lucide-react'
 import Marca from './Marca'
 import { useAuth } from '../context/AuthContext'
@@ -14,12 +14,29 @@ const links = [
   { to: '/new-flight', label: 'Novo Voo', icon: PlusCircle },
 ]
 
+/**
+ * Que item da barra lateral corresponde à tela atual.
+ *
+ * Esta regra é nossa, e não do <NavLink>, por causa do detalhe de voo:
+ * /flight/123 não tem item próprio e deixava a barra inteira apagada. Ele
+ * pertence ao Logbook. Dava para pintar o Logbook pelo className do NavLink,
+ * mas o aria-current continuaria em branco — o NavLink calcula o dele e
+ * ignora o que a gente passa —, e aí a barra ficaria certa no olho e errada
+ * no leitor de tela.
+ */
+export function estaAtivo(destino, pathname) {
+  if (destino === '/') return pathname === '/'
+  if (destino === '/logbook' && pathname.startsWith('/flight/')) return true
+  return pathname === destino || pathname.startsWith(`${destino}/`)
+}
+
 const linkClass = ({ isActive }) =>
   `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors
   ${isActive ? 'bg-blue-600 text-white' : 'text-slate-400 hover:bg-white/5 hover:text-white'}`
 
 export default function Sidebar() {
   const { authEnabled, profile, logout } = useAuth()
+  const { pathname } = useLocation()
   const isAdmin = profile?.role === 'admin'
 
   const bottomLinks = [
@@ -29,29 +46,51 @@ export default function Sidebar() {
 
   return (
     <aside className="hidden md:flex w-56 h-screen sticky top-0 bg-surface border-r border-white/10 flex-col py-6 px-3 shrink-0 overflow-y-auto">
-      <NavLink to="/" end className="px-3 mb-8 flex items-center gap-2 group" title="Ir para o Dashboard">
+      {/*
+        Link, não NavLink: a marca leva para a home, mas não é um item de
+        navegação. Como NavLink, ela também ganhava aria-current="page" no
+        Dashboard — e a barra passava a anunciar DOIS lugares atuais, o que
+        confunde tanto quem lê a tela quanto quem a ouve.
+      */}
+      <Link to="/" className="px-3 mb-8 flex items-center gap-2 group" title="Ir para o Dashboard">
         <Marca tamanho="pequeno" />
         <span className="text-[11px] text-muted-dim font-mono leading-none self-end mb-0.5">
           v{APP_VERSION}
         </span>
-      </NavLink>
+      </Link>
 
       <nav className="flex flex-col gap-1 flex-1">
-        {links.map(({ to, label, icon: Icon }) => (
-          <NavLink key={to} to={to} end={to === '/'} className={linkClass}>
-            <Icon size={16} />
-            {label}
-          </NavLink>
-        ))}
+        {links.map(({ to, label, icon: Icon }) => {
+          const ativo = estaAtivo(to, pathname)
+          return (
+            <Link
+              key={to}
+              to={to}
+              className={linkClass({ isActive: ativo })}
+              aria-current={ativo ? 'page' : undefined}
+            >
+              <Icon size={16} />
+              {label}
+            </Link>
+          )
+        })}
       </nav>
 
       <div className="flex flex-col gap-1 mt-2 border-t border-white/5 pt-2">
-        {bottomLinks.map(({ to, label, icon: Icon }) => (
-          <NavLink key={to} to={to} className={linkClass}>
-            <Icon size={16} />
-            {label}
-          </NavLink>
-        ))}
+        {bottomLinks.map(({ to, label, icon: Icon }) => {
+          const ativo = estaAtivo(to, pathname)
+          return (
+            <Link
+              key={to}
+              to={to}
+              className={linkClass({ isActive: ativo })}
+              aria-current={ativo ? 'page' : undefined}
+            >
+              <Icon size={16} />
+              {label}
+            </Link>
+          )
+        })}
       </div>
 
       {authEnabled && profile ? (

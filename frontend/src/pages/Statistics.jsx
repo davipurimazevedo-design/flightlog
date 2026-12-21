@@ -1,4 +1,4 @@
-import { useEffect, useState, lazy, Suspense } from 'react'
+import { useEffect, useMemo, useState, lazy, Suspense } from 'react'
 import { getDetailedStats, getHoursByYear } from '../api'
 import StatCard from '../components/StatCard'
 import { Clock, Plane, Route, TrendingUp, Sparkles } from 'lucide-react'
@@ -83,6 +83,19 @@ export default function Statistics() {
     () => getDetailedStats(periodParams(applied)),
   )
   const data = stats.data ?? null
+
+  /*
+   * Matrícula -> "2720 · C-98A". O eixo do gráfico recebe só a matrícula
+   * (é a chave dos dados), então precisa deste mapa para escrever o rótulo
+   * inteiro sem mudar a forma dos dados que alimentam as barras.
+   */
+  const rotuloPorMatricula = useMemo(() => {
+    const mapa = new Map()
+    for (const a of data?.hours_by_aircraft ?? []) {
+      mapa.set(a.registration, aircraftLabel(a))
+    }
+    return mapa
+  }, [data])
   const loading = stats.loading
 
   // Horas por ano da carreira — all-time, não muda com o filtro de período.
@@ -262,12 +275,29 @@ export default function Statistics() {
             </ChartCard>
 
             {/* Horas por aeronave — ocupa linha inteira se só 1 aeronave, senão metade */}
+            {/* Matrícula -> "2720 · C-98A", para o eixo e nada mais. */}
             <ChartCard title="Horas por Aeronave">
               {data.hours_by_aircraft.length > 0 ? (
                 <ResponsiveContainer width="100%" height={220}>
                   <BarChart data={data.hours_by_aircraft} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#ffffff08" />
-                    <XAxis dataKey="registration" tick={{ fill: '#94a3b8', fontSize: 11 }} axisLine={false} tickLine={false} />
+                    {/*
+                      O eixo mostrava só a matrícula ("2720", "2709"), que não
+                      diz nada a quem não decorou a frota. Agora traz matrícula
+                      e modelo, como o resto do app — a altura extra e a
+                      inclinação acomodam o rótulo mais longo no celular.
+                    */}
+                    <XAxis
+                      dataKey="registration"
+                      tickFormatter={m => rotuloPorMatricula.get(m) ?? m}
+                      tick={{ fill: '#94a3b8', fontSize: 10 }}
+                      interval={0}
+                      angle={-20}
+                      textAnchor="end"
+                      height={54}
+                      axisLine={false}
+                      tickLine={false}
+                    />
                     <YAxis tick={{ fill: '#94a3b8', fontSize: 11 }} axisLine={false} tickLine={false} tickFormatter={v => toHHMM(v)} width={LARGURA_EIXO_HHMM} />
                     <Tooltip
                       content={({ active, payload }) => {

@@ -126,6 +126,37 @@ export function StatisticsSkeleton() {
   )
 }
 
+export function FlightDetailSkeleton() {
+  return (
+    <div className="p-4 md:p-8 space-y-5" aria-busy="true">
+      <span className="sr-only">Carregando o voo…</span>
+      <div aria-hidden="true" className="space-y-5">
+        <Skeleton className="h-4 w-28" />
+        {/* O cartão da rota: é o que domina a tela quando o voo chega. */}
+        <div className="bg-surface border border-white/10 rounded-card p-5 space-y-3">
+          <Skeleton className="h-8 w-56" />
+          <Skeleton className="h-4 w-44" />
+          <div className="grid grid-cols-3 gap-3 pt-2">
+            <Skeleton className="h-12" />
+            <Skeleton className="h-12" />
+            <Skeleton className="h-12" />
+          </div>
+        </div>
+        <Skeleton className="h-48 rounded-card" />
+      </div>
+    </div>
+  )
+}
+
+export function AdminTableSkeleton({ rows = 5, cols = 6 }) {
+  return (
+    <div aria-busy="true">
+      <span className="sr-only">Carregando os pilotos…</span>
+      <TableSkeleton rows={rows} cols={cols} />
+    </div>
+  )
+}
+
 export function MapSkeleton() {
   return (
     <div className="absolute inset-0 z-10 grid place-items-center bg-background" aria-busy="true">

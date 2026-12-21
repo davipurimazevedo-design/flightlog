@@ -277,7 +277,10 @@ export default function FlightForm() {
                       className="px-3 py-2 hover:bg-white/10 cursor-pointer text-slate-200"
                       onClick={() => { set('origin_icao', a.icao); setOriginSearch(a.icao); setOriginResults([]); setOrigemDigitada(false) }}
                     >
-                      <span className="font-mono text-blue-300 mr-2">{a.icao}</span>{a.name}
+                      <span className="font-mono text-blue-300 mr-2">{a.icao}</span>
+                      {a.city ? <span className="text-white">{a.city}</span> : null}
+                      {a.city && a.name ? <span className="text-muted-dim"> · </span> : null}
+                      <span className="text-muted-dim">{a.name}</span>
                     </li>
                   ))}
                 </ul>
@@ -301,7 +304,10 @@ export default function FlightForm() {
                       className="px-3 py-2 hover:bg-white/10 cursor-pointer text-slate-200"
                       onClick={() => { set('destination_icao', a.icao); setDestSearch(a.icao); setDestResults([]); setDestinoDigitado(false) }}
                     >
-                      <span className="font-mono text-blue-300 mr-2">{a.icao}</span>{a.name}
+                      <span className="font-mono text-blue-300 mr-2">{a.icao}</span>
+                      {a.city ? <span className="text-white">{a.city}</span> : null}
+                      {a.city && a.name ? <span className="text-muted-dim"> · </span> : null}
+                      <span className="text-muted-dim">{a.name}</span>
                     </li>
                   ))}
                 </ul>

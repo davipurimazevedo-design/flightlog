@@ -9,6 +9,8 @@ import {
 import { Pencil, Trash2, ArrowLeft, ArrowLeftRight, Clock, Plane, MapPin, FileText, Calendar } from 'lucide-react'
 
 import { minutesToHHMM as toHHMM, fmtDateBR, fmtTimeHHMM, flightDurationMinutes, aircraftLabel } from '../lib/utils'
+import { FlightDetailSkeleton } from '../components/Skeleton'
+import { useCachedQuery } from '../hooks/useCachedQuery'
 
 function InfoCard({ icon: Icon, label, value, sub, color = 'blue' }) {
   const colors = {
@@ -105,31 +107,38 @@ export default function FlightDetail() {
   const toast = useToast()
 
   const mapRef = useRef(null)
-  const [flight, setFlight]     = useState(null)
-  const [origin, setOrigin]     = useState(null)
-  const [dest, setDest]         = useState(null)
-  const [loading, setLoading]   = useState(true)
   const [confirmOpen, setConfirmOpen] = useState(false)
 
+  /*
+   * Voo + aeroportos pelo cache compartilhado.
+   *
+   * Antes era um `useEffect` com `setLoading(true)` próprio: abrir um voo,
+   * voltar para o logbook e abrir o MESMO voo mostrava o carregamento de
+   * novo, por 1-3s, para um dado que não tinha mudado. Agora a segunda
+   * visita pinta na hora e a revalidação acontece atrás.
+   *
+   * Os três pedidos vêm numa chave só porque são uma coisa só na tela: um
+   * voo com os seus dois aeroportos. Os aeroportos podem faltar (aeródromo
+   * fora da base) sem derrubar o voo.
+   */
+  const detalhe = useCachedQuery(`flight:${id}`, async () => {
+    const f = await getFlight(id)
+    const [orig, dst] = await Promise.all([
+      getAirport(f.origin_icao).catch(() => null),
+      getAirport(f.destination_icao).catch(() => null),
+    ])
+    return { flight: f, origin: orig, dest: dst }
+  })
+
+  const flight = detalhe.data?.flight ?? null
+  const origin = detalhe.data?.origin ?? null
+  const dest   = detalhe.data?.dest ?? null
+  const loading = detalhe.loading
+
+  // Voo que não existe (ou não é seu) não tem tela: volta para a lista.
   useEffect(() => {
-    const load = async () => {
-      try {
-        const f = await getFlight(id)
-        setFlight(f)
-        const [orig, dst] = await Promise.all([
-          getAirport(f.origin_icao).catch(() => null),
-          getAirport(f.destination_icao).catch(() => null),
-        ])
-        setOrigin(orig)
-        setDest(dst)
-      } catch {
-        navigate('/logbook')
-      } finally {
-        setLoading(false)
-      }
-    }
-    load()
-  }, [id])
+    if (detalhe.error) navigate('/logbook')
+  }, [detalhe.error, navigate])
 
   // ATENÇÃO: antes de qualquer `return` condicional. Chamado depois do
   // `if (loading) return`, este hook só existia a partir do segundo render e
@@ -176,7 +185,10 @@ export default function FlightDetail() {
   }
 
   if (loading) {
-    return <div className="p-8 text-muted-dim text-center py-20">Carregando...</div>
+    // "Carregando..." centralizado não dizia que tela estava chegando. O
+    // esqueleto tem a forma do cartão de rota, então a página não salta
+    // quando o voo chega.
+    return <FlightDetailSkeleton />
   }
 
   if (!flight) return null

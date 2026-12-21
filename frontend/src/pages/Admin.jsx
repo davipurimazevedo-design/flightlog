@@ -3,6 +3,7 @@ import { Shield, CheckCircle2, Ban, ArrowUpCircle, KeyRound, Trash2, RefreshCw }
 import { useToast } from '../components/Toast'
 import ConfirmModal from '../components/ConfirmModal'
 import { useAuth } from '../context/AuthContext'
+import { AdminTableSkeleton } from '../components/Skeleton'
 import {
   adminListUsers, adminApprove, adminDisable, adminPromote,
   adminResetPassword, adminDeleteUser,
@@ -111,7 +112,9 @@ export default function Admin() {
       {/* Mobile: cards */}
       <div className="md:hidden bg-surface border border-white/10 rounded-xl divide-y divide-white/5">
         {loading ? (
-          <div className="px-4 py-8 text-center text-muted-dim">Carregando…</div>
+          // Esqueleto com a forma dos cartões, em vez de uma palavra centrada:
+          // a lista não salta quando os pilotos chegam.
+          <div className="p-4"><AdminTableSkeleton rows={4} cols={2} /></div>
         ) : users.length === 0 ? (
           <div className="px-4 py-8 text-center text-muted-dim">Nenhum usuário.</div>
         ) : users.map(u => {
@@ -155,7 +158,7 @@ export default function Admin() {
           </thead>
           <tbody className="divide-y divide-white/5">
             {loading ? (
-              <tr><td colSpan={6} className="px-5 py-8 text-center text-muted-dim">Carregando…</td></tr>
+              <tr><td colSpan={6} className="px-5 py-4"><AdminTableSkeleton rows={5} cols={6} /></td></tr>
             ) : users.length === 0 ? (
               <tr><td colSpan={6} className="px-5 py-8 text-center text-muted-dim">Nenhum usuário.</td></tr>
             ) : users.map(u => {

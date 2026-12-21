@@ -146,8 +146,23 @@ export function greeting(d = new Date()) {
  *        para espaços apertados (tabela no celular).
  * @returns {string} Ex.: "2720 · C-98A", "PT-ABC · Cessna 172", "2720".
  */
+/**
+ * A aeronave "N/A" que o importador cria quando a planilha não dizia qual era.
+ *
+ * Ela é uma linha de verdade na tabela e os voos importados apontam para ela —
+ * por isso não dá para apagá-la. Mas também não é uma aeronave do piloto:
+ * contá-la fazia a tela anunciar "10 aeronaves cadastradas" para quem tem 9.
+ *
+ * @param {{registration?: string}|null|undefined} aeronave
+ */
+export function semIdentificacao(aeronave) {
+  return (aeronave?.registration || '').trim().toUpperCase() === 'N/A'
+}
+
 export function aircraftLabel(aeronave, { curto = false } = {}) {
   if (!aeronave) return '—'
+  // Antes de tudo: "N/A · Desconhecido" não informa nada a quem lê.
+  if (semIdentificacao(aeronave)) return 'Sem identificação'
   const matricula = (aeronave.registration || '').trim()
   const modelo = (aeronave.model || '').trim()
 

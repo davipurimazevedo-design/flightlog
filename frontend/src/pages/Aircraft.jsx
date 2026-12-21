@@ -5,7 +5,7 @@ import { useToast } from '../components/Toast'
 import ConfirmModal from '../components/ConfirmModal'
 import { useCachedQuery, invalidateCache } from '../hooks/useCachedQuery'
 import { Skeleton } from '../components/Skeleton'
-import { aircraftLabel } from '../lib/utils'
+import { aircraftLabel, semIdentificacao } from '../lib/utils'
 
 export default function Aircraft() {
   const [form, setForm] = useState({ registration: '', model: '' })
@@ -60,12 +60,23 @@ export default function Aircraft() {
     }
   }
 
+  /*
+   * A "N/A" do importador entra na lista (os voos importados apontam para ela
+   * e precisam de um lugar para aparecer), mas não entra na contagem: quem tem
+   * nove aeronaves não quer ler que tem dez.
+   */
+  const semIdent = list.filter(semIdentificacao).length
+  const cadastradas = list.length - semIdent
+
   return (
     <div className="p-4 md:p-8 space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-white">Aeronaves</h1>
-          <p className="text-slate-400 text-sm mt-1">{list.length} aeronave{list.length !== 1 ? 's' : ''} cadastrada{list.length !== 1 ? 's' : ''}</p>
+          <p className="text-slate-400 text-sm mt-1">
+            {cadastradas} aeronave{cadastradas !== 1 ? 's' : ''} cadastrada{cadastradas !== 1 ? 's' : ''}
+            {semIdent > 0 && ' · 1 sem identificação, dos voos importados'}
+          </p>
         </div>
         <button
           onClick={() => setAdding(v => !v)}
@@ -133,9 +144,23 @@ export default function Aircraft() {
                 <div className="bg-blue-500/10 text-blue-400 p-2 rounded-lg">
                   <Plane size={20} />
                 </div>
+                {/*
+                  O cartão imprimia "N/A" e "Desconhecido" crus, enquanto o
+                  cabeçalho já falava em "1 sem identificação": duas palavras
+                  diferentes para a mesma linha. Agora as duas combinam.
+                */}
                 <div className="flex-1 min-w-0">
-                  <p className="font-mono font-bold text-white truncate">{a.registration}</p>
-                  <p className="text-slate-400 text-sm truncate">{a.model}</p>
+                  {semIdentificacao(a) ? (
+                    <>
+                      <p className="font-semibold text-white truncate">Sem identificação</p>
+                      <p className="text-slate-400 text-sm truncate">Dos voos importados sem aeronave</p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="font-mono font-bold text-white truncate">{a.registration}</p>
+                      <p className="text-slate-400 text-sm truncate">{a.model}</p>
+                    </>
+                  )}
                 </div>
                 <button
                   onClick={() => setConfirmId(a.id)}

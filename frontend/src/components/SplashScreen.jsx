@@ -9,7 +9,10 @@ import Marca from './Marca'
  * pode levar ~30s pra acordar — melhor avisar do que deixar no vácuo.
  */
 const STAGES = [
-  { after: 0,     text: 'Carregando...' },
+  // "Carregando..." não dizia o quê. Aqui não cabe esqueleto -- nem se sabe
+  // ainda se há sessão, quanto mais o formato da tela -- então o ganho é a
+  // mensagem dizer o que está acontecendo.
+  { after: 0,     text: 'Abrindo seu logbook...' },
   { after: 4000,  text: 'Conectando ao servidor...' },
   { after: 10000, text: 'O servidor está acordando — pode levar até 30 segundos...' },
   { after: 25000, text: 'Quase lá, obrigado pela paciência...' },
