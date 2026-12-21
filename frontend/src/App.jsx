@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { Routes, Route, Link } from 'react-router-dom'
+import { Routes, Route, Link, useLocation } from 'react-router-dom'
 import Sidebar from './components/Sidebar'
 import OfflineBanner from './components/OfflineBanner'
 import Marca from './components/Marca'
@@ -45,6 +45,9 @@ function AppShell() {
   const { pending, dismiss, dismissAll } = usePendingFlights()
   const toast = useToast()
 
+  // O mapa é a única tela que ocupa tudo: nada de cabeçalho acima dele.
+  const ehMapa = useLocation().pathname === '/map'
+
   /*
    * Aeronaves carregadas assim que o app abre.
    *
@@ -89,9 +92,14 @@ function AppShell() {
           app abria sem dizer que app era. O mockup aprovado a traz no topo das
           três telas, e é um link para o início.
         */}
+        {/*
+          No mapa a marca não aparece: aquela tela é o mapa inteiro, e a
+          própria camada flutuante já diz onde a pessoa está. Qualquer coisa
+          aqui em cima empurraria o mapa para baixo de novo.
+        */}
         <Link
           to="/"
-          className="md:hidden flex px-4 pt-5 pb-1 w-fit"
+          className={`${ehMapa ? 'hidden' : 'md:hidden flex'} px-4 pt-5 pb-1 w-fit`}
           aria-label="Ir para o início"
         >
           <Marca tamanho="pequeno" comIcone={false} />
