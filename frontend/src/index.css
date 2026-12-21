@@ -160,13 +160,47 @@ body {
     }
   }
 
-  /* mapcn popup overrides */
-  .maplibregl-popup-content {
-    background: transparent !important;
-    box-shadow: none !important;
-    padding: 0 !important;
-  }
-  .maplibregl-popup-tip {
-    display: none !important;
-  }
+}
+
+/*
+ * Ajustes no que o MapLibre cria em tempo de execução.
+ *
+ * FORA de @layer base de propósito. O Tailwind v3 remove das suas camadas as
+ * regras cujas classes não aparecem no código-fonte, e `.maplibregl-*` nunca
+ * aparece: quem escreve essas classes é o MapLibre, no navegador. Dentro da
+ * camada, estas regras eram descartadas na compilação -- os overrides de popup
+ * abaixo estavam no arquivo havia meses e nunca chegaram ao CSS servido.
+ */
+/*
+ * Centra o conteúdo do marcador do mapa dentro do alvo de toque.
+ *
+ * O MapLibre põe role="button" no elemento do marcador, então a regra de
+ * 44px acima o pegava junto -- de propósito, um ponto de 6px é impossível de
+ * acertar com o dedo. Só que o MapLibre posiciona o marcador com
+ * translate(-50%,-50%), ou seja, centra a CAIXA na coordenada, e com
+ * display:block o ponto ficava no canto superior esquerdo dela: 22 - 3 = 19
+ * pixels acima e à esquerda do aeroporto.
+ *
+ * O efeito era o mapa inteiro fora do lugar no celular -- as linhas de rota,
+ * que são desenhadas pela GPU a partir da coordenada verdadeira, não
+ * encostavam nos pontos. Medido na captura da landing: todos os 12 pontos
+ * deslocados exatamente (-24,-24) px de imagem, que a 1,25x são os 19 px.
+ *
+ * Centrar resolve e mantém o alvo de toque grande. Vale em qualquer tela: no
+ * desktop o marcador tem o tamanho do próprio ponto e isto não muda nada.
+ */
+.maplibregl-marker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* mapcn popup overrides */
+.maplibregl-popup-content {
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+.maplibregl-popup-tip {
+  display: none !important;
 }
