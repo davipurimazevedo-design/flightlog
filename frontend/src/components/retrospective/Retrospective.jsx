@@ -387,7 +387,10 @@ export default function Retrospective({ open, onClose }) {
 
             <button onClick={start} disabled={loading}
               className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-6 py-2.5 rounded-lg text-sm font-medium transition-colors">
-              <Play size={16} /> {loading ? 'Carregando...' : 'Assistir'}
+              {/* "Carregando..." servia para qualquer coisa; aqui está
+                  montando a retrospectiva, e dizer isso é a diferença entre
+                  esperar e não saber se travou. */}
+              <Play size={16} /> {loading ? 'Preparando retrospectiva…' : 'Assistir'}
             </button>
           </div>
         </div>

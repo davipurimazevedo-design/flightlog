@@ -169,3 +169,38 @@ export function MapSkeleton() {
     </div>
   )
 }
+
+/*
+ * Esqueletos de PÁGINA, usados enquanto o chunk da rota baixa.
+ *
+ * Diferentes dos de dentro da tela: aqui nem o componente existe ainda, então
+ * é preciso reproduzir também a moldura da página -- o espaçamento e o
+ * cabeçalho. O que a pessoa vê enquanto espera tem a forma do que vai chegar,
+ * em vez de uma bolinha girando que serviria para qualquer tela.
+ */
+export function MapViewSkeleton() {
+  // O mapa ocupa a tela toda, como a página de verdade.
+  return (
+    <div className="relative flex-1 min-h-0">
+      <MapSkeleton />
+    </div>
+  )
+}
+
+export function StatisticsPageSkeleton() {
+  return (
+    <div className="p-4 md:p-8">
+      <Skeleton className="h-8 w-44 mb-6" aria-hidden="true" />
+      <StatisticsSkeleton />
+    </div>
+  )
+}
+
+export function AdminSkeleton() {
+  return (
+    <div className="p-4 md:p-8 space-y-6">
+      <Skeleton className="h-8 w-40" aria-hidden="true" />
+      <AdminTableSkeleton />
+    </div>
+  )
+}

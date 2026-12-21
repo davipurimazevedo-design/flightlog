@@ -3,6 +3,9 @@ import { Routes, Route, Link, useLocation } from 'react-router-dom'
 import Sidebar from './components/Sidebar'
 import OfflineBanner from './components/OfflineBanner'
 import Marca from './components/Marca'
+import {
+  MapViewSkeleton, StatisticsPageSkeleton, FlightDetailSkeleton, AdminSkeleton,
+} from './components/Skeleton'
 import Dashboard from './pages/Dashboard'
 import Logbook from './pages/Logbook'
 import Aircraft from './pages/Aircraft'
@@ -34,11 +37,17 @@ const FlightDetail = lazy(() => import('./pages/FlightDetail'))
 const Statistics = lazy(() => import('./pages/Statistics'))
 const Admin = lazy(() => import('./pages/Admin'))
 
-const PageLoader = () => (
-  <div className="flex items-center justify-center py-24">
-    <span className="w-6 h-6 border-2 border-white/20 border-t-blue-400 rounded-full animate-spin" />
-  </div>
-)
+/*
+ * Cada rota pesada espera com o esqueleto DELA, não com um spinner anônimo.
+ *
+ * Havia um <Suspense> só, em volta de todas as rotas, com uma bolinha girando.
+ * O resultado eram dois estágios de espera: a bolinha enquanto o chunk
+ * baixava e, logo depois, o esqueleto nomeado da tela. Dois carregamentos
+ * seguidos para a mesma navegação, e o primeiro sem dizer o que vinha.
+ *
+ * Com um <Suspense> por rota, a espera é uma só e já tem a forma da tela.
+ */
+
 
 // Layout principal do app (sidebar + páginas), já autenticado.
 function AppShell() {
@@ -105,20 +114,26 @@ function AppShell() {
           <Marca tamanho="pequeno" comIcone={false} />
         </Link>
         <ErrorBoundary>
-          <Suspense fallback={<PageLoader />}>
-            <Routes>
-              <Route path="/" element={<Dashboard />} />
-              <Route path="/logbook" element={<Logbook />} />
-              <Route path="/map" element={<MapView />} />
-              <Route path="/aircraft" element={<Aircraft />} />
-              <Route path="/statistics" element={<Statistics />} />
-              <Route path="/new-flight" element={<FlightForm />} />
-              <Route path="/edit-flight/:id" element={<FlightForm />} />
-              <Route path="/flight/:id" element={<FlightDetail />} />
-              <Route path="/settings" element={<Settings />} />
-              <Route path="/admin" element={<RequireAdmin><Admin /></RequireAdmin>} />
-            </Routes>
-          </Suspense>
+          <Routes>
+            <Route path="/" element={<Dashboard />} />
+            <Route path="/logbook" element={<Logbook />} />
+            <Route path="/aircraft" element={<Aircraft />} />
+            <Route path="/new-flight" element={<FlightForm />} />
+            <Route path="/edit-flight/:id" element={<FlightForm />} />
+            <Route path="/settings" element={<Settings />} />
+
+            {/* As quatro rotas em chunk separado, cada uma com seu esqueleto. */}
+            <Route path="/map" element={
+              <Suspense fallback={<MapViewSkeleton />}><MapView /></Suspense>} />
+            <Route path="/statistics" element={
+              <Suspense fallback={<StatisticsPageSkeleton />}><Statistics /></Suspense>} />
+            <Route path="/flight/:id" element={
+              <Suspense fallback={<FlightDetailSkeleton />}><FlightDetail /></Suspense>} />
+            <Route path="/admin" element={
+              <RequireAdmin>
+                <Suspense fallback={<AdminSkeleton />}><Admin /></Suspense>
+              </RequireAdmin>} />
+          </Routes>
         </ErrorBoundary>
       </main>
 
