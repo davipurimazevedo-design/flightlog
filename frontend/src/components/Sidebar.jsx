@@ -18,8 +18,22 @@ const links = [
 // A regra mora em lib/navegacao: a barra inferior usa a mesma.
 export { estaAtivo }
 
+/*
+ * Sem `transition-colors`: o destaque troca na hora.
+ *
+ * Com a transição, sair de uma tela e entrar em outra fazia um crossfade de
+ * background entre os dois itens -- o antigo desbotando de azul, o novo
+ * surgindo. Em rota pesada (Estatísticas, Mapa) o carregamento do chunk trava
+ * a thread principal, e a animação, que roda nela, CONGELA no meio: os dois
+ * itens ficam azuis ao mesmo tempo pelo tempo todo do carregamento. Medido:
+ * o item antigo em rgb(37,99,235) e o novo em rgba(37,99,235,0.13), parados
+ * por cerca de um segundo.
+ *
+ * Realce de navegação não é lugar de animação: ele responde a um clique e
+ * precisa estar certo no primeiro quadro.
+ */
 const linkClass = ({ isActive }) =>
-  `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors
+  `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium
   ${isActive ? 'bg-blue-600 text-white' : 'text-slate-400 hover:bg-white/5 hover:text-white'}`
 
 export default function Sidebar() {

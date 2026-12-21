@@ -34,8 +34,11 @@ const maisLinks = [
   { to: '/settings', label: 'Configurações', icon: Settings },
 ]
 
+// Sem transição, pela mesma razão da barra lateral: o realce de navegação
+// precisa estar certo no primeiro quadro, e uma animação que roda na thread
+// principal congela no meio enquanto o chunk da rota baixa.
 const abaClass = (ativo) =>
-  `flex items-center justify-center flex-1 px-1 text-[13px] transition-colors
+  `flex items-center justify-center flex-1 px-1 text-[13px]
    ${ativo ? 'text-white font-semibold' : 'text-muted-dim font-medium hover:text-slate-300'}`
 
 const linkDoMenu =
@@ -115,7 +118,7 @@ export default function BottomNav() {
           onClick={() => setMaisAberto(true)}
           aria-expanded={maisAberto}
           aria-current={maisAtivo ? 'page' : undefined}
-          className={`flex items-center justify-center flex-1 px-1 text-[13px] transition-colors
+          className={`flex items-center justify-center flex-1 px-1 text-[13px]
                       ${maisAtivo
                         ? 'text-white font-semibold'
                         : 'text-muted-dim font-medium hover:text-slate-300'}`}
