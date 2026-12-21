@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useLocation } from 'react-router-dom'
 import { Plane, PlusCircle } from 'lucide-react'
-import { getAircraft, searchAirports, createFlight, updateFlight, getFlight } from '../api'
-import { useDebounce } from '../hooks/useDebounce'
+import { getAircraft, createFlight, updateFlight, getFlight } from '../api'
+import { useIcaoExiste, marcarIcaoConhecido } from '../hooks/useIcaoExiste'
+import CampoDeAeroporto from '../components/CampoDeAeroporto'
 import { useCachedQuery, invalidateCache } from '../hooks/useCachedQuery'
 import { useToast } from '../components/Toast'
 import { aircraftLabel, duracaoDaPerna, minutesToHHMM } from '../lib/utils'
@@ -37,52 +38,17 @@ export default function FlightForm() {
   const aircraftQuery = useCachedQuery('aircraft', getAircraft)
   const aircraft = aircraftQuery.data ?? []
   const aircraftLoaded = !aircraftQuery.loading
-  const [originSearch, setOriginSearch] = useState('')
-  const [destSearch, setDestSearch] = useState('')
-  const [originResults, setOriginResults] = useState([])
-  const [destResults, setDestResults] = useState([])
-  /*
-   * A lista de sugestões só abre depois de o piloto DIGITAR.
-   *
-   * Antes bastava `originSearch` ter conteúdo: o pré-preenchimento de "próxima
-   * perna" já chega com a origem escrita, o efeito de busca disparava sozinho
-   * e a lista abria por cima dos campos de horário assim que a tela montava —
-   * justamente os campos que o piloto precisa preencher ali.
-   *
-   * O estado é por campo porque os dois podem estar pré-preenchidos (edição).
-   */
-  const [origemDigitada, setOrigemDigitada] = useState(false)
-  const [destinoDigitado, setDestinoDigitado] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-
-  const debouncedOrigin = useDebounce(originSearch, 350)
-  const debouncedDest   = useDebounce(destSearch, 350)
-
-  // Busca de aeroportos com debounce aplicado
-  useEffect(() => {
-    if (origemDigitada && debouncedOrigin.length >= 2) {
-      searchAirports(debouncedOrigin).then(setOriginResults).catch(() => setOriginResults([]))
-    } else {
-      setOriginResults([])
-    }
-  }, [debouncedOrigin, origemDigitada])
-
-  useEffect(() => {
-    if (destinoDigitado && debouncedDest.length >= 2) {
-      searchAirports(debouncedDest).then(setDestResults).catch(() => setDestResults([]))
-    } else {
-      setDestResults([])
-    }
-  }, [debouncedDest, destinoDigitado])
 
   useEffect(() => {
     // Pré-preenchimento vindo de "Registrar próxima perna" (FlightDetail)
     const prefill = location.state?.prefill
     if (!isEdit && prefill) {
+      // A origem da próxima perna é o destino de um voo que existe: não há
+      // por que perguntar ao servidor se o aeroporto é de verdade.
+      if (prefill.origin_icao) marcarIcaoConhecido(prefill.origin_icao)
       setForm(p => ({ ...p, ...prefill }))
-      setOriginSearch(prefill.origin_icao || '')
-      setDestSearch(prefill.destination_icao || '')
     }
 
     if (isEdit) {
@@ -90,6 +56,8 @@ export default function FlightForm() {
         // departure_time / arrival_time vêm como ISO string do backend
         const depTime = f.departure_time ? f.departure_time.slice(11, 16) : nowTime()
         const arrTime = f.arrival_time   ? f.arrival_time.slice(11, 16)  : nowTime()
+        marcarIcaoConhecido(f.origin_icao)
+        marcarIcaoConhecido(f.destination_icao)
         setForm({
           date: f.date.slice(0, 10),
           origin_icao: f.origin_icao,
@@ -102,34 +70,11 @@ export default function FlightForm() {
           day_night: f.day_night || 'DAY',
           remarks: f.remarks || '',
         })
-        setOriginSearch(f.origin_icao)
-        setDestSearch(f.destination_icao)
       }).catch(() => {})
     }
   }, [id])
 
   const set = (key, val) => setForm(p => ({ ...p, [key]: val }))
-
-  /*
-   * Digitar o ICAO preenche o campo de verdade.
-   *
-   * Antes a caixa de texto só alimentava a BUSCA: `form.origin_icao` e
-   * `form.destination_icao` só eram preenchidos ao clicar numa sugestão. Quem
-   * digitasse "SBBR" inteiro e salvasse mandava string vazia para a API e
-   * tomava erro do servidor, com o código bem ali na tela.
-   *
-   * Agora o texto digitado vai para os dois lugares; a sugestão continua
-   * funcionando e serve para quem não lembra o código.
-   */
-  const setAeroporto = (campo, setBusca, marcarDigitado) => (texto) => {
-    const v = texto.toUpperCase()
-    setBusca(v)
-    set(campo, v)
-    marcarDigitado(true)
-  }
-  const mudarOrigem = setAeroporto('origin_icao', setOriginSearch, setOrigemDigitada)
-  const mudarDestino = setAeroporto('destination_icao', setDestSearch, setDestinoDigitado)
-
 
   /*
    * O que ainda falta para o voo poder ser salvo.
@@ -141,17 +86,39 @@ export default function FlightForm() {
    */
   const duracao = duracaoDaPerna(form.date, form.departure_time, form.arrival_time)
 
+  /*
+   * Os aeroportos são conferidos contra a base, não contra uma expressão
+   * regular. "BRAS" tem cara de ICAO -- quatro caracteres, dois primeiros
+   * letras -- e passava no formato; o voo era gravado apontando para um
+   * aeroporto inexistente e só quebrava depois, no mapa e nas estatísticas.
+   */
+  const estadoOrigem = useIcaoExiste(form.origin_icao)
+  const estadoDestino = useIcaoExiste(form.destination_icao)
+
   const faltando = []
   if (!form.date) faltando.push('data')
-  if (!/^[A-Z]{2}[A-Z0-9]{2}$/.test((form.origin_icao || '').toUpperCase())) faltando.push('origem')
-  if (!/^[A-Z]{2}[A-Z0-9]{2}$/.test((form.destination_icao || '').toUpperCase())) faltando.push('destino')
+  if (estadoOrigem === 'vazio' || estadoOrigem === 'formato') faltando.push('origem')
+  if (estadoDestino === 'vazio' || estadoDestino === 'formato') faltando.push('destino')
   if (!form.aircraft_id) faltando.push('aeronave')
   if (!form.departure_time) faltando.push('decolagem')
   if (!form.arrival_time) faltando.push('pouso')
 
+  // Código plausível que não existe: não é "falta preencher", é "corrija".
+  const inexistentes = []
+  if (estadoOrigem === 'nao-encontrado') inexistentes.push(form.origin_icao)
+  if (estadoDestino === 'nao-encontrado') inexistentes.push(form.destination_icao)
+
+  // Enquanto o servidor não respondeu não dá para afirmar que o código é bom.
+  const conferindo = estadoOrigem === 'verificando' || estadoDestino === 'verificando'
+
   // O erro de duração entra separado: não é campo "faltando", é campo
   // preenchido de um jeito que não forma um voo.
-  const podeSalvar = faltando.length === 0 && !duracao.erro && duracao.minutos > 0
+  const podeSalvar = faltando.length === 0 && inexistentes.length === 0 && !conferindo
+    && !duracao.erro && duracao.minutos > 0
+
+  const problema = inexistentes.length
+    ? `Aeroporto não encontrado: ${inexistentes.join(', ')}.`
+    : duracao.erro || (faltando.length ? `Falta preencher: ${faltando.join(', ')}.` : '')
 
 
   const handleSubmit = async (e) => {
@@ -161,7 +128,7 @@ export default function FlightForm() {
     // Segunda trava, além do botão desabilitado: o Enter num campo de texto
     // envia o formulário sem passar pelo clique no botão.
     if (!podeSalvar) {
-      setError(duracao.erro || `Faltam dados do voo: ${faltando.join(', ')}.`)
+      setError(problema || 'Faltam dados do voo.')
       return
     }
 
@@ -259,60 +226,24 @@ export default function FlightForm() {
         <div className="bg-surface border border-white/10 rounded-xl p-5 space-y-4">
           <h2 className="text-sm font-semibold text-slate-300 uppercase tracking-wider">Rota</h2>
           <div className="grid grid-cols-2 gap-4">
-            {/* Origem */}
-            <div className="relative">
-              <label className={labelCls}>Origem (ICAO)</label>
-              <input
-                className={inputCls + ' uppercase'}
-                placeholder="SBGR"
-                value={originSearch}
-                onChange={e => mudarOrigem(e.target.value)}
-                required
-              />
-              {originResults.length > 0 && (
-                <ul className="absolute z-10 mt-1 w-full bg-surface border border-white/10 rounded-lg overflow-hidden text-sm">
-                  {originResults.map(a => (
-                    <li
-                      key={a.icao}
-                      className="px-3 py-2 hover:bg-white/10 cursor-pointer text-slate-200"
-                      onClick={() => { set('origin_icao', a.icao); setOriginSearch(a.icao); setOriginResults([]); setOrigemDigitada(false) }}
-                    >
-                      <span className="font-mono text-blue-300 mr-2">{a.icao}</span>
-                      {a.city ? <span className="text-white">{a.city}</span> : null}
-                      {a.city && a.name ? <span className="text-muted-dim"> · </span> : null}
-                      <span className="text-muted-dim">{a.name}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-            {/* Destino */}
-            <div className="relative">
-              <label className={labelCls}>Destino (ICAO)</label>
-              <input
-                className={inputCls + ' uppercase'}
-                placeholder="SBSP"
-                value={destSearch}
-                onChange={e => mudarDestino(e.target.value)}
-                required
-              />
-              {destResults.length > 0 && (
-                <ul className="absolute z-10 mt-1 w-full bg-surface border border-white/10 rounded-lg overflow-hidden text-sm">
-                  {destResults.map(a => (
-                    <li
-                      key={a.icao}
-                      className="px-3 py-2 hover:bg-white/10 cursor-pointer text-slate-200"
-                      onClick={() => { set('destination_icao', a.icao); setDestSearch(a.icao); setDestResults([]); setDestinoDigitado(false) }}
-                    >
-                      <span className="font-mono text-blue-300 mr-2">{a.icao}</span>
-                      {a.city ? <span className="text-white">{a.city}</span> : null}
-                      {a.city && a.name ? <span className="text-muted-dim"> · </span> : null}
-                      <span className="text-muted-dim">{a.name}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
+            <CampoDeAeroporto
+              rotulo="Origem (ICAO)"
+              placeholder="SBGR"
+              valor={form.origin_icao}
+              aoMudar={v => set('origin_icao', v)}
+              estado={estadoOrigem}
+              classeRotulo={labelCls}
+              classeInput={inputCls}
+            />
+            <CampoDeAeroporto
+              rotulo="Destino (ICAO)"
+              placeholder="SBSP"
+              valor={form.destination_icao}
+              aoMudar={v => set('destination_icao', v)}
+              estado={estadoDestino}
+              classeRotulo={labelCls}
+              classeInput={inputCls}
+            />
           </div>
         </div>
 
@@ -449,7 +380,7 @@ export default function FlightForm() {
           */}
           {!podeSalvar && !loading && (
             <span className="text-xs text-muted-foreground" role="status">
-              {duracao.erro || `Falta preencher: ${faltando.join(', ')}.`}
+              {conferindo ? 'Conferindo os aeroportos…' : problema}
             </span>
           )}
           <button
