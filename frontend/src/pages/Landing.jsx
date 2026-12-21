@@ -77,9 +77,9 @@ const RECURSOS = [
   },
   {
     Icon: CloudOff,
-    titulo: 'Funciona sem internet',
+    titulo: 'Consulta sem internet',
     texto: 'Instale no celular e abra em qualquer lugar: o app mostra os dados já ' +
-           'carregados mesmo sem sinal.',
+           'carregados mesmo sem sinal. Para registrar um voo, é preciso conexão.',
   },
 ]
 

@@ -58,11 +58,12 @@ export default function Terms() {
 
       <LegalSection title="7. Uso offline e instalação">
         <p>
-          O FlightLog pode ser instalado no celular ou no computador e aberto sem internet. Offline, ele mostra
-          <strong className="text-slate-300"> os dados que já foram baixados</strong> no aparelho — registros
-          feitos em outro dispositivo, ou alterações do servidor, só aparecem quando a conexão voltar. Registros
-          criados offline são enviados quando houver conexão. Não conte com o app offline como única fonte para
-          informação crítica de voo.
+          O FlightLog pode ser instalado no celular ou no computador e aberto sem internet. Offline, ele serve
+          para <strong className="text-slate-300">consultar os dados que já foram baixados</strong> no aparelho —
+          registros feitos em outro dispositivo, ou alterações do servidor, só aparecem quando a conexão voltar.
+          <strong className="text-slate-300"> Registrar ou alterar um voo exige conexão</strong>: sem ela, o
+          registro não é salvo nem fica guardado para enviar depois. Não conte com o app offline como única fonte
+          para informação crítica de voo.
         </p>
       </LegalSection>
 
