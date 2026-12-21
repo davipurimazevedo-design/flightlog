@@ -16,6 +16,35 @@ import { APP_VERSION } from '../version'
  * Dashboard.
  */
 
+/*
+ * As telas mostradas na moldura de celular.
+ *
+ * As capturas saem de um banco de DEMONSTRAÇÃO, com voos, matrículas e
+ * aeronaves inventados para esta página. Nenhum dado de piloto real aparece
+ * aqui -- esta é uma página pública, e o logbook de alguém não é material de
+ * divulgação.
+ */
+const TELAS = [
+  {
+    src: '/landing/dashboard.jpg',
+    titulo: 'Suas horas, na abertura',
+    alt: 'Tela inicial do app num celular: o total de horas em destaque, as horas '
+       + 'do ano com um gráfico por mês, quantos aeroportos e rotas, e os voos mais recentes.',
+  },
+  {
+    src: '/landing/logbook.jpg',
+    titulo: 'O logbook, mês a mês',
+    alt: 'Tela do logbook num celular: os voos agrupados por mês, cada grupo com o '
+       + 'total de horas, e cada voo com rota, cidades, duração e aeronave.',
+  },
+  {
+    src: '/landing/mapa.jpg',
+    titulo: 'Onde você já esteve',
+    alt: 'Tela do mapa num celular: o mapa do Brasil ocupando a tela inteira, com as '
+       + 'rotas voadas desenhadas entre os aeródromos.',
+  },
+]
+
 const RECURSOS = [
   {
     Icon: Clock,
@@ -53,6 +82,43 @@ const RECURSOS = [
            'carregados mesmo sem sinal.',
   },
 ]
+
+/*
+ * Moldura de celular em volta de uma captura.
+ *
+ * Desenhada em CSS, não recortada na imagem: assim a captura continua sendo a
+ * tela pura (375x812 de verdade), e a moldura acompanha o tema sem precisar
+ * reexportar PNG nenhum quando as cores mudarem.
+ *
+ * `aspect-[375/812]` prende a proporção do aparelho, então a imagem nunca
+ * estica -- e a altura não depende de a imagem ter carregado, o que evita a
+ * página pular enquanto rola.
+ *
+ * Sem ilha de câmera: a borda arredondada já diz que é um celular, e a ilha
+ * caía sobre o conteúdo das três telas -- no mapa, que sangra até o topo,
+ * em cima da etiqueta "Mapa de Rotas".
+ */
+function MolduraDeCelular({ src, alt, titulo }) {
+  return (
+    <figure className="shrink-0 w-[232px] sm:w-auto snap-center">
+      <div className="relative rounded-[2rem] border-[6px] border-slate-700/80 bg-slate-900
+                      shadow-2xl shadow-black/50 overflow-hidden aspect-[375/812]">
+        <img
+          src={src}
+          alt={alt}
+          /* `loading="lazy"`: as tres telas somam ~110 KB e ficam abaixo da
+             dobra, entao nao disputam banda com o primeiro desenho da pagina. */
+          loading="lazy"
+          decoding="async"
+          width={375}
+          height={812}
+          className="w-full h-full object-cover object-top"
+        />
+      </div>
+      <figcaption className="text-center text-sm text-slate-400 mt-4">{titulo}</figcaption>
+    </figure>
+  )
+}
 
 function BotaoPrimario({ to, children }) {
   return (
@@ -114,6 +180,31 @@ export default function Landing() {
           <p className="mt-8 text-xs text-muted-dim max-w-xl mx-auto">
             Ferramenta de apoio. Não substitui o diário de bordo oficial nem
             documentação exigida pela ANAC ou pelo DECEA.
+          </p>
+        </section>
+
+        {/*
+          As telas.
+
+          No celular elas rolam na horizontal com encaixe (`snap`), em vez de
+          empilhar: empilhadas, tres molduras de 812px de altura dariam uma
+          rolagem enorme antes do primeiro texto. Em telas largas as tres
+          aparecem lado a lado.
+
+          `-mx-5 px-5` deixa a rolagem sangrar ate a borda, para nao parecer
+          que a terceira tela acabou cortada por engano.
+        */}
+        <section className="max-w-5xl mx-auto px-5 pb-16 sm:pb-20">
+          <h2 className="sr-only">O app por dentro</h2>
+          <div className="flex gap-5 overflow-x-auto snap-x snap-mandatory -mx-5 px-5 pb-2
+                          sm:grid sm:grid-cols-3 sm:gap-8 sm:overflow-visible sm:mx-0 sm:px-0
+                          [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {TELAS.map(tela => <MolduraDeCelular key={tela.src} {...tela} />)}
+          </div>
+          <p className="text-center text-xs text-muted-dim mt-6">
+            {/* Dizer que os dados sao de exemplo nao e so honestidade: sem isso,
+                alguem pode achar que o app mostra o logbook de outra pessoa. */}
+            Telas do app com dados de exemplo.
           </p>
         </section>
 
