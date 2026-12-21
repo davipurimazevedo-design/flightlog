@@ -22,11 +22,33 @@ export function useAuth() {
  */
 if (!AUTH_ENABLED) configurarPersistencia('local')
 
+/*
+ * Quanto esperar getSession() antes de desconfiar, e quantas vezes tentar.
+ *
+ * getSession() costuma ler do localStorage e voltar na hora, mas quando o
+ * token está vencido ela sai para a rede para renovar -- e aí pode ficar
+ * pendurada sem nunca rejeitar. Era esse o "login fica carregando e só entra
+ * depois do F5": a promessa não voltava, `loading` nunca virava false e a
+ * splash ficava para sempre. O F5 "resolvia" porque recomeçava a consulta.
+ */
+const ESPERA_DA_SESSAO = 8000
+const TENTATIVAS_DE_SESSAO = 2
+
+function comPrazo(promessa, ms) {
+  return Promise.race([
+    promessa,
+    new Promise((_, rejeitar) =>
+      setTimeout(() => rejeitar(new Error('tempo esgotado')), ms)),
+  ])
+}
+
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null)
   const [profile, setProfile] = useState(null)   // { id, email, role, status, full_name }
   const [loading, setLoading] = useState(AUTH_ENABLED)
   const [profileError, setProfileError] = useState(false)  // getMe() falhou (backend dormindo, rede, CORS)
+  const [sessionError, setSessionError] = useState(false)  // getSession() não respondeu nem na segunda tentativa
+  const [tentativaDeSessao, setTentativaDeSessao] = useState(0)  // muda → o efeito refaz a consulta
 
   // Qual usuário o cache de dados está servindo no momento.
   const usuarioIdRef = useRef(null)
@@ -47,16 +69,32 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     if (!AUTH_ENABLED) return
 
-    // Sessão inicial
-    supabase.auth.getSession().then(async ({ data }) => {
-      usuarioIdRef.current = data.session?.user?.id ?? null
-      // Liga o cache em disco e reidrata o que ficou da visita anterior: é o
-      // que faz o app abrir preenchido, inclusive sem conexão.
-      configurarPersistencia(usuarioIdRef.current)
-      setSession(data.session)
-      if (data.session) await refreshProfile()
-      setLoading(false)
-    })
+    // Sessão inicial, com prazo. Nunca fica pendurada: ou resolve, ou tenta de
+    // novo, ou cai num erro com botão de tentar -- jamais numa splash eterna.
+    let cancelado = false
+    ;(async () => {
+      for (let tentativa = 1; tentativa <= TENTATIVAS_DE_SESSAO; tentativa++) {
+        try {
+          const { data } = await comPrazo(supabase.auth.getSession(), ESPERA_DA_SESSAO)
+          if (cancelado) return
+          usuarioIdRef.current = data.session?.user?.id ?? null
+          // Liga o cache em disco e reidrata o que ficou da visita anterior: é
+          // o que faz o app abrir preenchido, inclusive sem conexão.
+          configurarPersistencia(usuarioIdRef.current)
+          setSession(data.session)
+          setSessionError(false)
+          if (data.session) await refreshProfile()
+          if (!cancelado) setLoading(false)
+          return
+        } catch {
+          // Primeira falha: tenta de novo em silêncio, que costuma bastar.
+          if (tentativa === TENTATIVAS_DE_SESSAO && !cancelado) {
+            setSessionError(true)
+            setLoading(false)
+          }
+        }
+      }
+    })()
 
     // Reage a login/logout/refresh de token
     const { data: sub } = supabase.auth.onAuthStateChange(async (_event, newSession) => {
@@ -78,8 +116,11 @@ export function AuthProvider({ children }) {
       else setProfile(null)
     })
 
-    return () => sub.subscription.unsubscribe()
-  }, [refreshProfile])
+    return () => {
+      cancelado = true
+      sub.subscription.unsubscribe()
+    }
+  }, [refreshProfile, tentativaDeSessao])
 
   // ── Ações expostas ──────────────────────────────────────────────────────────
   const login = (email, password) =>
@@ -117,7 +158,14 @@ export function AuthProvider({ children }) {
     profile,
     loading,
     profileError,
+    sessionError,
     refreshProfile,
+    // Refaz a consulta de sessão do zero, para o botão "Tentar novamente".
+    recarregarSessao: () => {
+      setSessionError(false)
+      setLoading(true)
+      setTentativaDeSessao(n => n + 1)
+    },
     login,
     signup,
     logout,

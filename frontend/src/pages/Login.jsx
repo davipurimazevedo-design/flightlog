@@ -1,15 +1,24 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import AuthShell, { AuthInput, AuthButton } from '../components/AuthShell'
 
 export default function Login() {
-  const { login } = useAuth()
+  const { login, session } = useAuth()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+
+  /*
+   * Quem já está logado não tem o que fazer aqui.
+   *
+   * Esta rota fica FORA do portão de acesso (tem de ficar: é como se entra),
+   * então nada mandava a pessoa embora -- ela via o formulário de novo e, ao
+   * enviar, parecia que o login "não pegou". Voltar ao app é o certo.
+   */
+  if (session) return <Navigate to="/" replace />
 
   const handleSubmit = async (e) => {
     e.preventDefault()

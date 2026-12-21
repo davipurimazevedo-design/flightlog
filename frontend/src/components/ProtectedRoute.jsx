@@ -17,10 +17,24 @@ import ProfileLoadError from './ProfileLoadError'
  * de ficar preso na splash para sempre.
  */
 export function Protected({ children }) {
-  const { authEnabled, loading, session, profile, profileError, refreshProfile } = useAuth()
+  const {
+    authEnabled, loading, session, profile,
+    profileError, refreshProfile, sessionError, recarregarSessao,
+  } = useAuth()
   const { pathname } = useLocation()
 
   if (!authEnabled) return children
+  // A consulta de sessão não respondeu nem na segunda tentativa. Antes disso
+  // acabava numa splash sem fim; agora tem nome e um botão.
+  if (sessionError) {
+    return (
+      <ProfileLoadError
+        onRetry={recarregarSessao}
+        titulo="Não consegui verificar seu acesso"
+        texto="A conexão não respondeu a tempo. Tente de novo em alguns segundos."
+      />
+    )
+  }
   if (loading) return <SplashScreen />
   if (!session) {
     if (pathname === '/') return <Landing />

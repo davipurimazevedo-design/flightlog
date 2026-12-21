@@ -7,7 +7,12 @@ import { useAuth } from '../context/AuthContext'
  * blip de rede, CORS). Antes o app ficava preso na splash para sempre — aqui o
  * usuário tem um "Tentar novamente" e uma saída ("Sair da conta").
  */
-export default function ProfileLoadError({ onRetry }) {
+export default function ProfileLoadError({
+  onRetry,
+  titulo = 'Não consegui carregar seu perfil',
+  texto = 'O servidor pode estar acordando ou houve uma falha de conexão. '
+        + 'Tente novamente em alguns segundos.',
+}) {
   const { logout } = useAuth()
   const [retrying, setRetrying] = useState(false)
 
@@ -26,10 +31,8 @@ export default function ProfileLoadError({ onRetry }) {
         <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-amber-400/10">
           <AlertTriangle className="text-amber-400" size={24} />
         </div>
-        <h1 className="text-lg font-semibold text-white">Não consegui carregar seu perfil</h1>
-        <p className="mt-2 text-sm text-slate-400">
-          O servidor pode estar acordando ou houve uma falha de conexão. Tente novamente em alguns segundos.
-        </p>
+        <h1 className="text-lg font-semibold text-white">{titulo}</h1>
+        <p className="mt-2 text-sm text-slate-400">{texto}</p>
         <button
           onClick={handleRetry}
           disabled={retrying}

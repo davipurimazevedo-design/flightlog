@@ -5,7 +5,18 @@ import { supabase, AUTH_ENABLED } from './lib/supabase'
 // 1. VITE_API_URL (web na nuvem → backend no Render)
 // 2. dev local → 127.0.0.1:8000
 const BASE = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://127.0.0.1:8000' : '')
-const api = axios.create({ baseURL: BASE })
+/*
+ * `timeout`: sem ele o axios espera para sempre.
+ *
+ * Quem segurava a splash do login era o getMe(): numa conexão que trava, a
+ * promessa não volta nunca e o portão de acesso fica esperando um perfil que
+ * não vem. Com prazo, vira o erro "Tentar novamente" que já existe.
+ *
+ * 45s é generoso de propósito: o backend dorme no plano free do Render e o
+ * primeiro pedido do dia pode levar ~30s só para acordar a máquina. Um prazo
+ * curto transformaria esse caso normal em erro.
+ */
+const api = axios.create({ baseURL: BASE, timeout: 45000 })
 
 /*
  * Uma resposta que não é JSON não é dado: é um erro disfarçado de sucesso.
