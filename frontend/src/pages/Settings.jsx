@@ -138,7 +138,12 @@ export default function Settings() {
   const inputCls = "bg-background border border-white/10 rounded-lg px-2 py-2 text-white text-sm font-mono focus:outline-none focus:border-blue-500 text-center"
 
   return (
-    <div className="p-4 md:p-8 space-y-6 max-w-2xl">
+    /*
+      `mx-auto`: a coluna continua estreita -- formulário se lê melhor assim
+      --, mas centrada. Encostada à esquerda, num monitor grande ela deixava
+      meia tela vazia do lado direito.
+    */
+    <div className="p-4 md:p-8 space-y-6 max-w-2xl mx-auto">
       <div>
         <h1 className="text-2xl font-bold text-white">Configurações</h1>
         <p className="text-slate-400 text-sm mt-1">Sua conta e informações do app</p>

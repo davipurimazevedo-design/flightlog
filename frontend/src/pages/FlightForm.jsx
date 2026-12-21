@@ -6,7 +6,7 @@ import { useIcaoExiste, marcarIcaoConhecido } from '../hooks/useIcaoExiste'
 import CampoDeAeroporto from '../components/CampoDeAeroporto'
 import { useCachedQuery, invalidateCache } from '../hooks/useCachedQuery'
 import { useToast } from '../components/Toast'
-import { aircraftLabel, duracaoDaPerna, minutesToHHMM } from '../lib/utils'
+import { aircraftLabel, duracaoDaPerna, fmtDateBR, minutesToHHMM } from '../lib/utils'
 
 const todayStr = () => new Date().toISOString().slice(0, 10)
 // Bug fix: usa hora UTC, não local (evita diferença de 3h para UTC-3)
@@ -23,6 +23,62 @@ const empty = {
   flight_rules: 'IFR',
   day_night: 'DAY',
   remarks: '',
+}
+
+/*
+ * O que está prestes a ser gravado, ao lado do formulário.
+ *
+ * Não é enfeite para preencher espaço: num formulário de voo o erro caro é
+ * digitar a hora errada e só perceber depois, no logbook. Aqui a duração
+ * aparece calculada enquanto se digita, junto da rota e da aeronave.
+ *
+ * `hidden xl:block`: só existe onde há espaço sobrando. `sticky` para
+ * continuar à vista enquanto o formulário rola.
+ */
+function ResumoDoVoo({ form, aeronave, duracao, problema }) {
+  const linhas = [
+    ['Data', form.date ? fmtDateBR(form.date) : null],
+    ['Rota', form.origin_icao && form.destination_icao
+      ? `${form.origin_icao} → ${form.destination_icao}` : null],
+    ['Aeronave', aeronave ? aircraftLabel(aeronave) : null],
+    ['Decolagem', form.departure_time ? `${form.departure_time}Z` : null],
+    ['Pouso', form.arrival_time ? `${form.arrival_time}Z` : null],
+  ]
+
+  return (
+    <aside className="hidden xl:block sticky top-8" aria-label="Resumo do voo">
+      <div className="bg-surface border border-white/10 rounded-xl p-5">
+        <h2 className="text-sm font-semibold text-slate-300 uppercase tracking-wider mb-4">
+          Resumo
+        </h2>
+
+        <div className="text-center pb-4 mb-4 border-b border-white/10">
+          <p className="text-3xl font-bold font-mono text-white">
+            {/* Travessão, não "00:00": zero parece duração medida. */}
+            {duracao.minutos > 0 ? minutesToHHMM(duracao.minutos) : '—'}
+          </p>
+          <p className="text-xs text-muted-dim mt-1">tempo de voo</p>
+        </div>
+
+        <dl className="space-y-2 text-sm">
+          {linhas.map(([rotulo, valor]) => (
+            <div key={rotulo} className="flex justify-between gap-4">
+              <dt className="text-slate-400">{rotulo}</dt>
+              <dd className={valor ? 'text-white text-right' : 'text-muted-dim'}>
+                {valor ?? '—'}
+              </dd>
+            </div>
+          ))}
+        </dl>
+
+        {problema && (
+          <p className="text-xs text-amber-400/90 mt-4 pt-4 border-t border-white/10">
+            {problema}
+          </p>
+        )}
+      </div>
+    </aside>
+  )
 }
 
 export default function FlightForm() {
@@ -214,12 +270,25 @@ export default function FlightForm() {
   }
 
   return (
-    <div className="p-4 md:p-8 max-w-2xl">
+    /*
+      Em tela larga, o formulário à esquerda e um resumo à direita.
+
+      A coluna era `max-w-2xl` encostada na esquerda: num monitor grande
+      sobrava meia tela vazia. Alargar o formulário seria pior -- campo de
+      hora com 600px de largura não ajuda ninguém --, então o espaço ganha
+      conteúdo: o que está prestes a ser gravado.
+
+      Só a partir de `xl` (1280px). Abaixo disso é exatamente a tela de
+      antes, em coluna única, e o resumo não aparece: no celular ele seria
+      mais uma coisa a rolar antes de chegar ao botão.
+    */
+    <div className="p-4 md:p-8 max-w-2xl xl:max-w-6xl mx-auto">
       <h1 className="text-2xl font-bold text-white mb-1">{isEdit ? 'Editar Voo' : 'Novo Voo'}</h1>
       <p className="text-slate-400 text-sm mb-6">Preencha os dados do voo</p>
 
       {error && <div className="mb-4 bg-red-500/10 border border-red-500/30 text-red-300 rounded-lg px-4 py-3 text-sm">{error}</div>}
 
+      <div className="xl:grid xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:gap-8 xl:items-start">
       <form onSubmit={handleSubmit} className="space-y-6">
 
         {/* Rota */}
@@ -392,6 +461,14 @@ export default function FlightForm() {
           </button>
         </div>
       </form>
+
+      <ResumoDoVoo
+        form={form}
+        aeronave={aircraft.find(a => String(a.id) === String(form.aircraft_id))}
+        duracao={duracao}
+        problema={conferindo ? 'Conferindo os aeroportos…' : problema}
+      />
+      </div>
     </div>
   )
 }

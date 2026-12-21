@@ -1,4 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
+import { estaAtivo } from '../lib/navegacao'
 import { LayoutDashboard, BookOpen, Map, Plane, PlusCircle, BarChart2, Settings, Shield, LogOut } from 'lucide-react'
 import Marca from './Marca'
 import { useAuth } from '../context/AuthContext'
@@ -14,21 +15,8 @@ const links = [
   { to: '/new-flight', label: 'Novo Voo', icon: PlusCircle },
 ]
 
-/**
- * Que item da barra lateral corresponde à tela atual.
- *
- * Esta regra é nossa, e não do <NavLink>, por causa do detalhe de voo:
- * /flight/123 não tem item próprio e deixava a barra inteira apagada. Ele
- * pertence ao Logbook. Dava para pintar o Logbook pelo className do NavLink,
- * mas o aria-current continuaria em branco — o NavLink calcula o dele e
- * ignora o que a gente passa —, e aí a barra ficaria certa no olho e errada
- * no leitor de tela.
- */
-export function estaAtivo(destino, pathname) {
-  if (destino === '/') return pathname === '/'
-  if (destino === '/logbook' && pathname.startsWith('/flight/')) return true
-  return pathname === destino || pathname.startsWith(`${destino}/`)
-}
+// A regra mora em lib/navegacao: a barra inferior usa a mesma.
+export { estaAtivo }
 
 const linkClass = ({ isActive }) =>
   `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors

@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { NavLink, useNavigate, useLocation } from 'react-router-dom'
+import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom'
+import { estaAtivo } from '../lib/navegacao'
 import {
   Plus, Map, Plane, BarChart2, Settings, ShieldCheck, LogOut, X,
 } from 'lucide-react'
@@ -33,9 +34,9 @@ const maisLinks = [
   { to: '/settings', label: 'Configurações', icon: Settings },
 ]
 
-const abaClass = ({ isActive }) =>
+const abaClass = (ativo) =>
   `flex items-center justify-center flex-1 px-1 text-[13px] transition-colors
-   ${isActive ? 'text-white font-semibold' : 'text-muted-dim font-medium hover:text-slate-300'}`
+   ${ativo ? 'text-white font-semibold' : 'text-muted-dim font-medium hover:text-slate-300'}`
 
 const linkDoMenu =
   'flex items-center gap-3 px-3 py-3 rounded-lg text-sm text-slate-300 hover:bg-white/5 transition-colors'
@@ -51,10 +52,7 @@ const linkDoMenu =
  */
 const ABAS = ['/', '/logbook', '/map']
 
-function ehAba(pathname) {
-  if (pathname === '/') return true
-  return ABAS.some(rota => rota !== '/' && (pathname === rota || pathname.startsWith(`${rota}/`)))
-}
+const ehAba = pathname => ABAS.some(rota => estaAtivo(rota, pathname))
 
 export default function BottomNav() {
   const [maisAberto, setMaisAberto] = useState(false)
@@ -81,9 +79,22 @@ export default function BottomNav() {
                    bg-surface/95 backdrop-blur border-t border-white/10
                    pb-[env(safe-area-inset-bottom)]"
       >
-        {esquerda.map(({ to, label, end }) => (
-          <NavLink key={to} to={to} end={end} className={abaClass}>{label}</NavLink>
-        ))}
+        {/*
+          `Link` com regra própria, não `NavLink`.
+
+          O NavLink calcula o próprio ativo e não sabe que /flight/123
+          pertence ao Logbook: o detalhe do voo acendia "Logbook" na barra
+          lateral e "Mais" aqui embaixo, e as duas navegações discordavam
+          sobre onde a pessoa estava. Agora as duas leem `estaAtivo`.
+        */}
+        {esquerda.map(({ to, label }) => {
+          const ativo = estaAtivo(to, pathname)
+          return (
+            <Link key={to} to={to} className={abaClass(ativo)} aria-current={ativo ? 'page' : undefined}>
+              {label}
+            </Link>
+          )
+        })}
 
         {/*
           O "+" é mais alto que a barra e por isso precisa de um vão próprio:
@@ -91,9 +102,14 @@ export default function BottomNav() {
         */}
         <div className="w-16 shrink-0" aria-hidden="true" />
 
-        {direita.map(({ to, label }) => (
-          <NavLink key={to} to={to} className={abaClass}>{label}</NavLink>
-        ))}
+        {direita.map(({ to, label }) => {
+          const ativo = estaAtivo(to, pathname)
+          return (
+            <Link key={to} to={to} className={abaClass(ativo)} aria-current={ativo ? 'page' : undefined}>
+              {label}
+            </Link>
+          )
+        })}
 
         <button
           onClick={() => setMaisAberto(true)}

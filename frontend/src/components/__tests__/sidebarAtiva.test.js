@@ -35,4 +35,22 @@ describe('estaAtivo', () => {
   ])('em %s acende exatamente um item', (pathname, esperados) => {
     expect(rotas.filter(r => estaAtivo(r, pathname))).toEqual(esperados)
   })
+
+  it('a barra inferior e a lateral concordam sobre o detalhe do voo', () => {
+    /*
+     * Eram duas regras diferentes: a lateral acendia "Logbook" em /flight/123
+     * e a barra de baixo acendia "Mais". As duas navegações diziam coisas
+     * diferentes sobre onde a pessoa estava. Agora leem a mesma função.
+     */
+    const abasDeBaixo = ['/', '/logbook', '/map']
+    const ehAba = p => abasDeBaixo.some(rota => estaAtivo(rota, p))
+
+    expect(ehAba('/flight/123')).toBe(true)
+    expect(estaAtivo('/logbook', '/flight/123')).toBe(true)
+
+    // E as telas que realmente não são abas continuam caindo no "Mais".
+    for (const fora of ['/settings', '/aircraft', '/statistics', '/admin']) {
+      expect(ehAba(fora)).toBe(false)
+    }
+  })
 })
