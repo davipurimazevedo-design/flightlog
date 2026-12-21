@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback, useRef, useMemo } from 'react'
 import { getFlights, countFlights, deleteFlight, getAircraft } from '../api'
-import { Trash2, Pencil, ChevronUp, ChevronDown, ChevronsUpDown, Search, X, FileDown, SlidersHorizontal, Upload } from 'lucide-react'
+import { Trash2, Pencil, ChevronUp, ChevronDown, ChevronsUpDown, Search, X, FileDown, SlidersHorizontal, Upload, FileSpreadsheet } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import logoSrc from '../assets/logo.png'
 import { useDebounce } from '../hooks/useDebounce'
@@ -42,6 +42,9 @@ export default function Logbook() {
   const setAircraftId = v => setFiltros({ aeronave: v })
 
   const [showFilters, setShowFilters] = useState(false)
+  // A planilha baixa uma biblioteca grande e só então monta o arquivo: sem
+  // aviso, o clique parece não ter funcionado.
+  const [exportandoExcel, setExportandoExcel] = useState(false)
 
   // Debounce: só dispara a busca 400ms após parar de digitar
   const debouncedSearch = useDebounce(search, 400)
@@ -254,33 +257,114 @@ export default function Logbook() {
   }
 
   // ── Exportar CSV ───────────────────────────────────────────────────────────
+  /* Colunas e linhas da exportação — mesmas no CSV e no Excel, num lugar só. */
+  const COLUNAS = ['Data', 'Origem', 'Destino', 'Matricula', 'Modelo', 'Decolagem (UTC)', 'Pouso (UTC)', 'Tempo (HH:MM)']
+
+  const linhasParaExportar = (voos) => voos.map(f => {
+    const diffMin = flightDurationMinutes(f.departure_time, f.arrival_time)
+    return [
+      fmtDateBR(f.date),
+      f.origin_icao,
+      f.destination_icao,
+      f.aircraft.registration,
+      f.aircraft.model,
+      `${fmtTimeHHMM(f.departure_time)}Z`,
+      `${fmtTimeHHMM(f.arrival_time)}Z`,
+      toHHMM(diffMin),
+    ]
+  })
+
+  /* Todos os voos que casam com os filtros ativos, sem paginação. */
+  const todosOsVoosFiltrados = () =>
+    getFlights({ ...buildParams(), skip: 0, limit: 9999, sort_by: sortBy, sort_dir: sortDir })
+
+  /* "logbook_20261221" — nome de arquivo das três exportações. */
+  const nomeDoArquivo = () => {
+    const d = new Date()
+    return `logbook_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`
+  }
+
+  const baixar = (blob, nome) => {
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = nome
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
   const exportCSV = async () => {
-    const allFlights = await getFlights({ ...buildParams(), skip: 0, limit: 9999, sort_by: sortBy, sort_dir: sortDir })
-    const header = ['Data', 'Origem', 'Destino', 'Matricula', 'Modelo', 'Decolagem (UTC)', 'Pouso (UTC)', 'Tempo (HH:MM)']
-    const lines = allFlights.map(f => {
-      const diffMin = flightDurationMinutes(f.departure_time, f.arrival_time)
-      return [
-        fmtDateBR(f.date),
-        f.origin_icao,
-        f.destination_icao,
-        f.aircraft.registration,
-        f.aircraft.model,
-        `${fmtTimeHHMM(f.departure_time)}Z`,
-        `${fmtTimeHHMM(f.arrival_time)}Z`,
-        toHHMM(diffMin),
-      ]
-    })
+    const allFlights = await todosOsVoosFiltrados()
+    const header = COLUNAS
+    const lines = linhasParaExportar(allFlights)
     // Separador ";" e BOM: é o que o Excel pt-BR espera (vírgula é decimal aqui)
     const esc = (v) => `"${String(v).replace(/"/g, '""')}"`
     const csv = '﻿' + [header, ...lines].map(row => row.map(esc).join(';')).join('\r\n')
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    const now = new Date()
-    a.href = url
-    a.download = `logbook_${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}.csv`
-    a.click()
-    URL.revokeObjectURL(url)
+    baixar(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `${nomeDoArquivo()}.csv`)
+  }
+
+  /*
+   * Exportação em Excel (.xlsx).
+   *
+   * O CSV já abre no Excel, mas chega como texto puro: sem largura de coluna,
+   * sem cabeçalho fixo, e com os horários virando outra coisa dependendo da
+   * configuração regional da máquina. A planilha resolve isso de vez.
+   *
+   * O exceljs é grande (~900KB), então entra por import dinâmico: quem nunca
+   * clica em Excel não baixa um byte dele.
+   */
+  const exportXLSX = async () => {
+    setExportandoExcel(true)
+    try {
+      const [{ default: ExcelJS }, allFlights] = await Promise.all([
+        import('exceljs'),
+        todosOsVoosFiltrados(),
+      ])
+
+      const wb = new ExcelJS.Workbook()
+      wb.creator = 'FlightLog Brasil'
+      wb.created = new Date()
+      const ws = wb.addWorksheet('Voos', {
+        // Cabeçalho congelado: rolar 150 voos sem perder os nomes das colunas.
+        views: [{ state: 'frozen', ySplit: 1 }],
+      })
+
+      ws.addRow(COLUNAS)
+      for (const linha of linhasParaExportar(allFlights)) ws.addRow(linha)
+
+      const cabecalho = ws.getRow(1)
+      cabecalho.font = { bold: true, color: { argb: 'FFFFFFFF' } }
+      cabecalho.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0C1F3D' } }
+      cabecalho.alignment = { vertical: 'middle' }
+      cabecalho.height = 20
+
+      // Largura por coluna: o conteúdo mais longo, com um respiro e um teto.
+      ws.columns.forEach((coluna, i) => {
+        let maior = COLUNAS[i].length
+        coluna.eachCell({ includeEmpty: false }, c => {
+          maior = Math.max(maior, String(c.value ?? '').length)
+        })
+        coluna.width = Math.min(maior + 2, 28)
+      })
+
+      // Total das horas no rodapé — é o número que se procura num logbook.
+      ws.addRow([])
+      const total = ws.addRow(['Total', '', '', '', '', '', '', toHHMM(totalMinutes)])
+      total.font = { bold: true }
+      total.getCell(1).value = `Total (${allFlights.length} voo${allFlights.length !== 1 ? 's' : ''})`
+
+      const buffer = await wb.xlsx.writeBuffer()
+      baixar(
+        new Blob([buffer], {
+          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        }),
+        `${nomeDoArquivo()}.xlsx`,
+      )
+    } catch {
+      toast('Não consegui gerar a planilha. Tente novamente.', 'error')
+    } finally {
+      setExportandoExcel(false)
+    }
   }
 
   // Qual voo está em confirmação — a mensagem precisa nomear o que some.
@@ -405,6 +489,13 @@ export default function Logbook() {
             className="flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 hover:text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
           >
             <FileDown size={15} /> CSV
+          </button>
+          <button
+            onClick={exportXLSX}
+            disabled={totalFlights === 0 || exportandoExcel}
+            className="flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 hover:text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+          >
+            <FileSpreadsheet size={15} /> {exportandoExcel ? 'Gerando…' : 'Excel'}
           </button>
           <button
             onClick={exportPDF}
