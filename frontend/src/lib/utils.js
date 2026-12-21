@@ -101,7 +101,7 @@ export function fmtDiaMes(iso) {
 /** ISO "2026-12-16..." → "Dezembro 2026" (cabeçalho de grupo do logbook) */
 export function fmtMesAno(iso) {
   if (!iso) return ''
-  return `${MESES_LONGOS[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`
+  return `${MESES_LONGOS[Number(iso.slice(5, 7)) - 1]} de ${iso.slice(0, 4)}`
 }
 
 /** ISO "2026-12-16..." → "2026-12" (chave de agrupamento, ordenável como texto) */

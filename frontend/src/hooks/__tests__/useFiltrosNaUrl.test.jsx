@@ -73,4 +73,12 @@ describe('useFiltrosNaUrl', () => {
     const guardado = JSON.parse(sessionStorage.getItem('flightlog:filtros:teste'))
     expect(guardado.busca).toBe('SBBR')
   })
+
+  it('recusa uma função como valor, em vez de gravá-la na URL', () => {
+    // Era o bug da inversão de ordem do Logbook: setSortDir(d => ...) virava
+    // ?dir=(d)%20%3D%3E%20... e inverter simplesmente não funcionava.
+    render(<MemoryRouter initialEntries={['/x']}><Tela /></MemoryRouter>)
+    expect(() => definirExterno({ busca: b => b + 'x' }))
+      .toThrow(/não aceita atualização funcional/)
+  })
 })

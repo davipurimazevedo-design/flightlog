@@ -410,7 +410,16 @@ export default function Logbook() {
 
   const handleSort = (col) => {
     if (sortBy === col) {
-      setSortDir(d => d === 'asc' ? 'desc' : 'asc')
+      /*
+       * `sortDir`, não uma função.
+       *
+       * Isto era `setSortDir(d => ...)`, no estilo do useState que havia aqui
+       * antes de os filtros irem para a URL. `setFiltros` não recebe função:
+       * ela era convertida em texto e ia parar na barra de endereços como
+       * ?dir=(d)%20%3D%3E%20d%20%3D%3D%3D%20%22asc%22..., e inverter a ordem
+       * simplesmente não funcionava.
+       */
+      setSortDir(sortDir === 'asc' ? 'desc' : 'asc')
     } else {
       setSortBy(col)
       setSortDir('desc')
@@ -665,8 +674,33 @@ export default function Logbook() {
                 <th className="px-5 py-3 text-left"></th>
               </tr>
             </thead>
-            <tbody>
-              {flights.map(f => {
+            {/*
+              Um <tbody> por mês, cada um com uma linha de cabeçalho.
+
+              A divisória é uma linha da tabela, não um elemento solto entre
+              tabelas: assim as colunas continuam alinhadas de ponta a ponta --
+              com tabelas separadas, cada mês calcularia a largura das colunas
+              pelo próprio conteúdo e o Logbook viraria uma escada.
+
+              `colSpan={7}` acompanha as sete colunas do cabeçalho.
+            */}
+            {gruposDoMes.map(grupo => (
+            <tbody key={grupo.chave}>
+              {grupo.titulo && (
+                <tr className="bg-white/[0.03]">
+                  <th
+                    scope="colgroup" colSpan={7}
+                    className="px-5 py-2 text-left text-xs font-semibold text-white
+                               border-y border-white/10"
+                  >
+                    {grupo.titulo}
+                    <span className="ml-2 font-normal text-muted-dim font-mono">
+                      · {grupo.voos.length} voo{grupo.voos.length !== 1 ? 's' : ''} · {toHHMM(grupo.minutos)}
+                    </span>
+                  </th>
+                </tr>
+              )}
+              {grupo.voos.map(f => {
                 const diffMin = flightDurationMinutes(f.departure_time, f.arrival_time)
                 const depZ = fmtTimeHHMM(f.departure_time)
                 const arrZ = fmtTimeHHMM(f.arrival_time)
@@ -712,6 +746,7 @@ export default function Logbook() {
                 )
               })}
             </tbody>
+            ))}
 
             {/* Rodapé com totais */}
             <tfoot>

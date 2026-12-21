@@ -98,6 +98,22 @@ export function useFiltrosNaUrl(chave, padroes) {
   const definir = useCallback((mudancas) => {
     const novos = new URLSearchParams(params)
     for (const [campo, valor] of Object.entries(mudancas)) {
+      /*
+       * Função aqui é sempre engano.
+       *
+       * Quem vem do useState escreve `set(d => !d)` sem pensar -- e era o que
+       * estava acontecendo na inversão de ordem do Logbook. A função virava
+       * texto e ia para a barra de endereços inteira, codificada, enquanto o
+       * filtro ficava num valor que nenhuma tela entende. Falhar aqui, alto,
+       * é melhor do que gravar isso.
+       */
+      if (typeof valor === 'function') {
+        throw new TypeError(
+          `useFiltrosNaUrl: "${campo}" recebeu uma função. Este hook guarda o `
+          + 'estado na URL e não aceita atualização funcional: passe o valor '
+          + 'já calculado.',
+        )
+      }
       if (valor == null || valor === '' || valor === padroes[campo]) novos.delete(campo)
       else novos.set(campo, String(valor))
     }
