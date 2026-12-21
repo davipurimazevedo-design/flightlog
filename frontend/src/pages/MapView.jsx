@@ -97,11 +97,20 @@ export default function MapView() {
   const [customFrom, setCustomFrom] = useState(filtros.de)
   const [customTo, setCustomTo]     = useState(filtros.ate)
 
-  // O período que está NO AR, separado do que está digitado nos campos de data:
-  // em "personalizado" a busca só acontece quando o usuário clica em Aplicar.
-  const [applied, setApplied] = useState({
-    period: filtros.periodo, from: filtros.de, to: filtros.ate,
-  })
+  /*
+   * O que está NO AR é o que está na URL -- não uma cópia em useState.
+   *
+   * Havia um `applied` separado, iniciado com os filtros do PRIMEIRO render.
+   * Nesse momento a URL ainda está pelada: a restauração da sessão só escreve
+   * nela no efeito seguinte. O resultado é que o chip passava para "Mês
+   * atual" e o mapa continuava mostrando tudo, porque `applied` tinha nascido
+   * em "all" e ninguém o atualizava.
+   *
+   * Não há o que duplicar: a URL só recebe datas quando "Aplicar" é clicado;
+   * o que está sendo digitado mora em `customFrom`/`customTo` e não dispara
+   * busca nenhuma.
+   */
+  const applied = { period: filtros.periodo, from: filtros.de, to: filtros.ate }
 
   const periodParams = (pid, from, to) =>
     pid === 'custom'
@@ -122,18 +131,26 @@ export default function MapView() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [error])
 
-  // Trocar de botão de período busca na hora; "personalizado" espera o Aplicar.
+  /*
+   * Sair de "personalizado" limpa as datas da URL.
+   *
+   * Sem isso, escolher "Mês atual" depois de um intervalo manual deixaria
+   * ?de=&ate= pendurados, e a sessão guardaria um recorte que a tela não
+   * está mais mostrando. Só a URL muda: o período em si já vem dela.
+   */
   useEffect(() => {
-    if (period !== 'custom') {
-      setApplied({ period, from: '', to: '' })
-      setFiltros({ de: '', ate: '' })
-    }
-  }, [period])
+    // `filtros.de || filtros.ate`: só mexe na URL se houver data para tirar.
+    //
+    // Sem essa condição o efeito disparava na MONTAGEM, quando não havia
+    // data nenhuma, e escrevia uma URL vazia por cima da que o hook tinha
+    // acabado de restaurar da sessão -- apagando o período guardado um
+    // instante depois de ele ser recuperado. Era o que fazia o Mapa voltar
+    // sempre em "Tudo" mesmo com a escolha bem gravada.
+    if (period !== 'custom' && (filtros.de || filtros.ate)) setFiltros({ de: '', ate: '' })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [period, filtros.de, filtros.ate])
 
-  const applyCustom = () => {
-    setApplied({ period: 'custom', from: customFrom, to: customTo })
-    setFiltros({ periodo: 'custom', de: customFrom, ate: customTo })
-  }
+  const applyCustom = () => setFiltros({ periodo: 'custom', de: customFrom, ate: customTo })
 
   // Aeroportos únicos para markers
   const airports = {}

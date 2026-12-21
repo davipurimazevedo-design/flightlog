@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { render, screen, act } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { Link, MemoryRouter, Route, Routes } from 'react-router-dom'
 import { useFiltrosNaUrl } from '../useFiltrosNaUrl'
 
 /*
@@ -48,5 +48,29 @@ describe('useFiltrosNaUrl', () => {
     act(() => definirExterno({ busca: '' }))
     expect(valores().busca).toBe('')
     expect(JSON.parse(sessionStorage.getItem('flightlog:filtros:teste')).busca).toBe('')
+  })
+
+  it('não apaga o filtro guardado ao sair da tela', async () => {
+    /*
+     * Ao navegar para fora, a tela ainda renderiza uma vez com a localização
+     * NOVA antes de desmontar. Nesse render a URL não tem mais os parâmetros
+     * dela, e o efeito que grava escrevia os padrões por cima do que acabara
+     * de ser guardado -- o Mapa voltava sempre em "Tudo".
+     */
+    render(
+      <MemoryRouter initialEntries={['/tela?busca=SBBR']}>
+        <Routes>
+          <Route path="/tela" element={<><Tela /><Link to="/outra">sair</Link></>} />
+          <Route path="/outra" element={<p>outra tela</p>} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect(valores()).toEqual({ busca: 'SBBR', ano: 'todos' })
+
+    await act(async () => { screen.getByText('sair').click() })
+    expect(screen.getByText('outra tela')).toBeInTheDocument()
+
+    const guardado = JSON.parse(sessionStorage.getItem('flightlog:filtros:teste'))
+    expect(guardado.busca).toBe('SBBR')
   })
 })

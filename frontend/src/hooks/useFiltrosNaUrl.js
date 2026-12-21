@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation, useSearchParams } from 'react-router-dom'
 
 /**
  * Filtros que sobrevivem a sair da tela e voltar.
@@ -27,8 +27,25 @@ import { useSearchParams } from 'react-router-dom'
  */
 export function useFiltrosNaUrl(chave, padroes) {
   const [params, setParams] = useSearchParams()
+  const { pathname } = useLocation()
   const chaveSessao = `flightlog:filtros:${chave}`
   const campos = Object.keys(padroes)
+
+  /*
+   * De que rota esta tela é.
+   *
+   * Ao navegar para outro lugar, a tela ainda renderiza UMA vez com a
+   * localização nova antes de desmontar. Nesse render a URL não tem mais os
+   * parâmetros dela, então `valores` volta aos padrões -- e o efeito que
+   * grava apagava, na saída, exatamente o filtro que deveria lembrar. Era por
+   * isso que o Mapa voltava em "Tudo": a escolha era gravada, e em seguida
+   * substituída por "all" na despedida.
+   *
+   * Comparar com a rota de origem resolve sem heurística: fora dela, esta
+   * instância não tem mais nada a dizer sobre o que está valendo.
+   */
+  const rotaDaTela = useRef(pathname)
+  const naTela = pathname === rotaDaTela.current
 
   // Restauração só na primeira montagem: depois disso, uma URL sem parâmetros
   // é uma escolha ("Limpar"), não falta de informação.
@@ -70,12 +87,13 @@ export function useFiltrosNaUrl(chave, padroes) {
    */
   const serializado = JSON.stringify(valores)
   useEffect(() => {
+    if (!naTela) return
     try {
       sessionStorage.setItem(chaveSessao, serializado)
     } catch {
       // Sem sessionStorage a URL ainda guarda o estado desta navegação.
     }
-  }, [chaveSessao, serializado])
+  }, [chaveSessao, serializado, naTela])
 
   const definir = useCallback((mudancas) => {
     const novos = new URLSearchParams(params)
