@@ -255,6 +255,23 @@ def _rotulo_mes_pt(ano_mes: str) -> str:
     return f"{_MESES_PT[int(mes) - 1]}/{ano[2:]}"
 
 
+# Teto de barras no gráfico de horas por mês. Acima disso a série vira uma
+# parede de traços ilegível, e faz mais sentido mostrar só os meses voados.
+MAX_MESES_NO_GRAFICO = 36
+
+
+def _meses_entre(inicio: datetime, fim: datetime) -> list[str]:
+    """['2026-01', '2026-02', ...] de ponta a ponta, inclusive os vazios."""
+    meses = []
+    ano, mes = inicio.year, inicio.month
+    while (ano, mes) <= (fim.year, fim.month):
+        meses.append(f"{ano:04d}-{mes:02d}")
+        mes += 1
+        if mes == 13:
+            ano, mes = ano + 1, 1
+    return meses
+
+
 def _prior_hours_in_range(owner: Profile | None, date_from: Optional[str], date_to: Optional[str]) -> float:
     """Horas anteriores (baldes ANUAIS, sem data) que cabem INTEIRAS no período.
 
@@ -343,9 +360,27 @@ def get_detailed_stats(
     for f, h in zip(flights, all_hours):
         key = f.date.strftime("%Y-%m")
         month_hours[key] = round(month_hours[key] + h, 2)
+    """
+    Mês sem voo aparece zerado, não some.
+
+    Antes a lista saía de um dicionário só com os meses que tinham voo, então
+    março simplesmente não existia no eixo -- e o gráfico mentia duas vezes: o
+    ano parecia ter 11 meses, e a média era calculada sobre 11 em vez de 12,
+    inflando o resultado de quem tirou um mês de folga.
+
+    O intervalo vem do filtro quando há um; sem filtro, do primeiro ao último
+    voo. Assim "Ano atual" dá sempre 12 barras.
+    """
+    primeiro = datetime.fromisoformat(date_from) if date_from else flights[0].date
+    ultimo = datetime.fromisoformat(date_to) if date_to else flights[-1].date
+    meses = _meses_entre(primeiro, ultimo) if primeiro <= ultimo else []
+
+    if not meses or len(meses) > MAX_MESES_NO_GRAFICO:
+        meses = sorted(month_hours)
+
     hours_by_month = [
-        {"month": k, "label": _rotulo_mes_pt(k), "hours": v}
-        for k, v in sorted(month_hours.items())
+        {"month": k, "label": _rotulo_mes_pt(k), "hours": month_hours.get(k, 0.0)}
+        for k in meses
     ]
 
     # -- Top aeroportos (pousos = destinos de cada voo) --

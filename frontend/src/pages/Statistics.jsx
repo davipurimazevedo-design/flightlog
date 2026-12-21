@@ -39,7 +39,15 @@ function ChartCard({ title, aside, children }) {
   )
 }
 
-/** Média de horas de uma série (usada na legenda e na linha de referência). */
+/*
+ * Média de horas por mês: total do período dividido pelos meses MOSTRADOS.
+ *
+ * Divide por `linhas.length`, como antes -- o que mudou é o que chega aqui.
+ * O backend omitia os meses sem voo, então 2026 vinha com 11 linhas e a média
+ * saía dividida por 11: quem tirou um mês de folga via a média subir. Agora a
+ * série traz os 12 meses, zerados inclusive, e a divisão bate com as barras
+ * que estão na tela e com a linha vermelha desenhada sobre elas.
+ */
 function mediaHoras(linhas) {
   if (!linhas?.length) return 0
   return linhas.reduce((soma, l) => soma + l.hours, 0) / linhas.length
@@ -217,8 +225,11 @@ export default function Statistics() {
             <ChartCard
               title="Horas por Mês"
               aside={data.hours_by_month.length > 0 && (
-                <span className="text-xs font-medium text-red-400 whitespace-nowrap">
-                  Média {toHHMM(mediaHoras(data.hours_by_month))}
+                <span
+                  className="text-xs font-medium text-red-400 whitespace-nowrap"
+                  title={`Total do período dividido pelos ${data.hours_by_month.length} meses mostrados`}
+                >
+                  Média mensal {toHHMM(mediaHoras(data.hours_by_month))}
                 </span>
               )}
             >

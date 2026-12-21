@@ -121,3 +121,54 @@ class TestAeroportosUsados:
         """/used é declarada antes de /{icao}; invertida, "used" viraria um código."""
         client, _ = client_with_seed
         assert isinstance(client.get("/airports/used").json(), list)
+
+
+class TestHorasPorMes:
+    """O gráfico de horas por mês não pode esconder os meses parados."""
+
+    @staticmethod
+    def _voo(c, seed, data, dep, arr):
+        r = c.post('/flights/', json={
+            'date': f'{data}T{dep}:00Z',
+            'origin_icao': seed['origin'].icao,
+            'destination_icao': seed['destination'].icao,
+            'aircraft_id': seed['aircraft'].id,
+            'departure_time': f'{data}T{dep}:00Z',
+            'arrival_time': f'{data}T{arr}:00Z',
+            'role': 'PIC', 'flight_rules': 'VFR', 'day_night': 'DAY',
+        })
+        assert r.status_code in (200, 201), r.text
+
+    @staticmethod
+    def _meses(c):
+        r = c.get('/flights/detailed-stats',
+                  params={'date_from': '2026-01-01', 'date_to': '2026-12-31'})
+        assert r.status_code == 200, r.text
+        return r.json()['hours_by_month']
+
+    def test_mes_sem_voo_vem_zerado_e_nao_some(self, client_with_seed):
+        c, seed = client_with_seed
+        # Voos em janeiro e março; fevereiro ficou parado.
+        self._voo(c, seed, '2026-01-10', '12:00', '14:00')
+        self._voo(c, seed, '2026-03-10', '12:00', '13:00')
+
+        meses = self._meses(c)
+        # Doze barras, não duas: o ano tem doze meses mesmo quando se voa em dois.
+        assert len(meses) == 12
+        assert [m['month'] for m in meses][:3] == ['2026-01', '2026-02', '2026-03']
+        assert meses[1]['hours'] == 0.0
+
+    def test_zerar_os_meses_vazios_nao_mexe_no_total(self, client_with_seed):
+        c, seed = client_with_seed
+        self._voo(c, seed, '2026-01-10', '12:00', '14:00')
+        self._voo(c, seed, '2026-03-10', '12:00', '13:00')
+        assert round(sum(m['hours'] for m in self._meses(c)), 2) == 3.0
+
+    def test_a_media_passa_a_dividir_por_doze(self, client_with_seed):
+        # Era este o erro: 3h em dois meses davam média 1:30 (÷2). Com os doze
+        # meses na série a média é 0:15 (÷12), que é a verdade do ano.
+        c, seed = client_with_seed
+        self._voo(c, seed, '2026-01-10', '12:00', '14:00')
+        self._voo(c, seed, '2026-03-10', '12:00', '13:00')
+        meses = self._meses(c)
+        assert round(sum(m['hours'] for m in meses) / len(meses), 3) == 0.25
