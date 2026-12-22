@@ -195,6 +195,15 @@ body {
   justify-content: center;
 }
 
+/*
+ * O botão "i" da atribuição também cresce para 44px no toque, e o ícone dele é
+ * uma imagem de fundo de 24px: sem isto ela se repete e aparece um segundo "i"
+ * cortado na borda de baixo do mapa.
+ */
+.maplibregl-ctrl-attrib-button {
+  background-repeat: no-repeat;
+}
+
 /* mapcn popup overrides */
 .maplibregl-popup-content {
   background: transparent !important;
