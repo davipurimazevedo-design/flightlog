@@ -203,10 +203,13 @@ def get_stats(db: Session = Depends(get_db), owner: Profile | None = Depends(req
     # Rotas únicas, sem direção — ida e volta são a mesma rota. É assim que
     # /flights/map-routes agrupa; contar por direção faria o Dashboard anunciar
     # um número e o mapa desenhar outro.
+    #
+    # Voo local (origem == destino) não conta: não liga dois pontos. O mapa
+    # aplica a mesma regra em frontend/src/lib/rotas.js.
     pares = _scope(
         db.query(func.distinct(Flight.origin_icao), Flight.destination_icao), owner
     ).all()
-    unique_routes = len({tuple(sorted(par)) for par in pares})
+    unique_routes = len({tuple(sorted(par)) for par in pares if par[0] != par[1]})
 
     return Stats(
         total_flights=total_flights,
@@ -446,7 +449,11 @@ def get_map_routes(
     db: Session = Depends(get_db),
     owner: Profile | None = Depends(require_active),
 ):
-    """Rotas únicas (com coordenadas, aeronaves e horas) para o mapa, filtrável por período."""
+    """Rotas únicas (com coordenadas, aeronaves e horas) para o mapa, filtrável por período.
+
+    Voos locais (origem == destino) vêm junto: o mapa precisa deles para marcar
+    o aeródromo. Quem conta ou desenha rotas os descarta (frontend/src/lib/rotas.js).
+    """
     q = _scope(db.query(Flight), owner)
     if date_from:
         q = q.filter(Flight.date >= datetime.fromisoformat(date_from))

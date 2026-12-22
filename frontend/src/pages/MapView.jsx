@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/map'
 import { X } from 'lucide-react'
 import { getMapRoutes } from '../api'
+import { semVoosLocais } from '../lib/rotas'
 import { useCachedQuery } from '../hooks/useCachedQuery'
 import { MapSkeleton } from '../components/Skeleton'
 import { useToast } from '../components/Toast'
@@ -124,7 +125,10 @@ export default function MapView() {
 
   // Enquanto a primeira busca não volta, `routes` fica vazio de propósito, mas
   // NADA que dependa da contagem é renderizado (veja `loading` mais abaixo).
-  const routes = data ?? []
+  const trechos = data ?? []
+  // O que se conta e se desenha. Os voos locais ficam só em `trechos`, de onde
+  // saem os pontos: o aeródromo aparece, mas não infla o número de rotas.
+  const routes = semVoosLocais(trechos)
 
   useEffect(() => {
     if (error) toast('Não consegui carregar as rotas do mapa.', 'error')
@@ -152,9 +156,9 @@ export default function MapView() {
 
   const applyCustom = () => setFiltros({ periodo: 'custom', de: customFrom, ate: customTo })
 
-  // Aeroportos únicos para markers
+  // Aeroportos únicos para markers (inclui os que só têm voo local)
   const airports = {}
-  routes.forEach(r => {
+  trechos.forEach(r => {
     airports[r.origin.icao]      = r.origin
     airports[r.destination.icao] = r.destination
   })

@@ -110,9 +110,8 @@ class Stats(BaseModel):
     unique_airports: int
     unique_aircraft: int
     # Pares origem-destino distintos, SEM direção: SBBR->SBCG e SBCG->SBBR são
-    # a mesma rota. É o número que o cartão do mapa mostra ("49 rotas"), e é a
-    # mesma contagem que /flights/map-routes agrupa — se contasse por direção,
-    # o Dashboard diria um número e o mapa desenharia outro.
+    # a mesma rota. Voo local (origem == destino) não conta. É o número que o
+    # cartão do mapa mostra no Dashboard, e tem que bater com o título do Mapa.
     unique_routes: int
 
 

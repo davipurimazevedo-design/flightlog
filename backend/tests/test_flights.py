@@ -238,6 +238,28 @@ def test_stats_rota_de_volta_nao_conta_como_rota_nova(client_with_seed, sample_f
     assert data["unique_routes"] == 1
 
 
+def test_voo_local_nao_conta_como_rota_mas_marca_o_aerodromo(client_with_seed, sample_flight_payload):
+    """Decolar e pousar no mesmo lugar não liga dois pontos: não é rota.
+
+    O voo continua contando em tudo o mais, e /flights/map-routes ainda o
+    devolve, porque é dele que sai o ponto do aeródromo no mapa.
+    """
+    client, _ = client_with_seed
+    local = dict(sample_flight_payload)
+    local["destination_icao"] = local["origin_icao"]
+    assert client.post("/flights/", json=local).status_code in (200, 201)
+
+    data = client.get("/flights/stats").json()
+    assert data["total_flights"] == 1
+    assert data["total_block_hours"] > 0
+    assert data["unique_airports"] == 1
+    assert data["unique_routes"] == 0
+    assert len(client.get("/flights/map-routes").json()) == 1
+
+    client.post("/flights/", json=sample_flight_payload)
+    assert client.get("/flights/stats").json()["unique_routes"] == 1
+
+
 def test_stats_sem_voos_traz_rotas_zeradas(client_with_seed):
     client, _ = client_with_seed
     assert client.get("/flights/stats").json()["unique_routes"] == 0
